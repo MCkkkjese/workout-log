@@ -397,8 +397,8 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v2.2.1';
-var APP_UPDATED = '2026-11-30 23:32';
+var APP_VERSION = 'v2.2.2';
+var APP_UPDATED = '2026-11-30 23:34';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzI24qk2i3BUXBsDqUchV4JmmpU-NgGskHZTKzd26LEIkjIqXaYTD3EysZtcoC7bZFu/exec';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
@@ -541,22 +541,26 @@ function saveOutbox(){try{localStorage.setItem(OKEY,JSON.stringify(OUT));}catch(
 function uid(){return (Date.now().toString(36)+Math.random().toString(36).slice(2,8)).slice(-8);}
 function itemsObj(items){var o={};(items||[]).forEach(function(it){o[it.ex]={w:it.w,k:it.k,b:it.b,r:it.r};});return o;}
 function bodyRec(p){return {id:p.id,d:p.date,f:Number(p.f)||0,sleep:p.sleep===''||p.sleep==null?'':String(p.sleep),sore:p.sore||'',note:p.note||'',st:p.st||''};}
+// 已存在就原地換掉（保留原本的先後順序），沒有才加到最後面（＝最新）
+function upsertLocal(arr,rec){for(var i=0;i<arr.length;i++){if(arr[i].id===rec.id){arr[i]=rec;return;}}arr.push(rec);}
 function applyLocal(op){
   var a=op.action,p=op.payload;
   if(a==='saveWorkout'||a==='updateWorkout'){
-    D.raw=D.raw.filter(function(r){return r.id!==p.id;});
-    D.raw.push({id:p.id,day:p.day,d:p.date,items:itemsObj(p.items),abs:p.abs||null});
-    if(p.body){var bb=bodyRec(p.body);bb.d=p.date;D.body=D.body.filter(function(r){return r.id!==bb.id;});D.body.push(bb);}
+    upsertLocal(D.raw,{id:p.id,day:p.day,d:p.date,items:itemsObj(p.items),abs:p.abs||null});
+    if(p.body){var bb=bodyRec(p.body);bb.d=p.date;upsertLocal(D.body,bb);}
   }else if(a==='deleteWorkout'){
     D.raw=D.raw.filter(function(r){return r.id!==p.id;});
   }else if(a==='saveBody'||a==='updateBody'){
-    D.body=D.body.filter(function(r){return r.id!==p.id;});D.body.push(bodyRec(p));
+    upsertLocal(D.body,bodyRec(p));
   }else if(a==='deleteBody'){
     D.body=D.body.filter(function(r){return r.id!==p.id;});
   }
 }
+// 日期統一成 yyyy-mm-dd（試算表若存成文字 2026/11/5 會排錯）
+function normD(s){var m=String(s||'').match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);return m?m[1]+'-'+(m[2].length<2?'0':'')+m[2]+'-'+(m[3].length<2?'0':'')+m[3]:String(s||'');}
+function normData(d){(d.raw||[]).forEach(function(r){r.d=normD(r.d);});(d.body||[]).forEach(function(r){r.d=normD(r.d);});return d;}
 function setServerData(nd){
-  D=nd;if(!D.raw)D.raw=[];if(!D.body)D.body=[];
+  D=normData(nd);if(!D.raw)D.raw=[];if(!D.body)D.body=[];
   saveCache(nd);
   OUT.forEach(applyLocal);
 }
@@ -669,8 +673,15 @@ function derive(){
     return {y:y,m:mo,dim:dim,n:n,goal:Math.round(dim/7*D.target)};
   }
   var months=[];for(var k=5;k>=0;k--){var dd=new Date(today.getFullYear(),today.getMonth()-k,1);months.push(month(dd.getFullYear(),dd.getMonth()));}
-  var bodyS=D.body.slice().sort(function(a,b){return a.d===b.d?0:(a.d<b.d?1:-1);});
-  var raw=D.raw.slice().sort(function(a,b){return a.d===b.d?0:(a.d<b.d?1:-1);});
+  // 新到舊：先比日期，同一天的話越晚存的（在試算表越下面、或剛在手機新增的）排越上面
+  function newestFirst(arr){
+    return arr.map(function(r,i){return {r:r,i:i};}).sort(function(a,b){
+      if(a.r.d!==b.r.d)return a.r.d<b.r.d?1:-1;
+      return b.i-a.i;
+    }).map(function(x){return x.r;});
+  }
+  var bodyS=newestFirst(D.body);
+  var raw=newestFirst(D.raw);
 
   // 突破統計：由舊到新走一遍。這次這個動作最重的一組（正式或突破）比上次做這個動作最重的一組還重，就算突破
   var asc=raw.slice().reverse(),lastMax={},brk={},breaks=[],bkStreak={},lastAbs=null;
@@ -1380,7 +1391,7 @@ document.addEventListener('visibilitychange',function(){
 
 document.addEventListener('gesturestart',function(e){e.preventDefault();},{passive:false});
 
-if(!D.raw)D.raw=[];if(!D.body)D.body=[];
+if(!D.raw)D.raw=[];if(!D.body)D.body=[];normData(D);
 OUT.forEach(applyLocal);
 derive();render();
 refreshData(true);
