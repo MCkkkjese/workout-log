@@ -1,6 +1,8 @@
 var SSID = '10rCfwHKfLNkLQRd9AInudcuVDsqTFryCfSKh6Nlomrk';
 var TZ = 'Asia/Taipei';
 var KEY = { '熱身': 'w', '正式': 'k', '突破': 'b', '次數': 'r' };
+// 腹肌（羅馬椅抬腿）欄位：名稱刻意不含底線，避免被當成動作欄位；附加在各訓練日表最右邊，不影響「訓練紀錄」公式
+var ABS_COLS = ['抬腿次數', '抬腿組數'];
 
 // 建議設定一組自己的密碼（與前端網頁設定的 Token 一致），避免網址外流被別人讀寫
 // 若暫時不想設密碼，可留空 ''
@@ -42,6 +44,7 @@ function doPost(e) {
     checkToken_(body.token);
     var action = body.action;
     var payload = body.payload || {};
+    LITE_ = !!body.lite && action !== 'getData' && action !== 'addExercise' && action !== 'updateExercise';
     var data;
     if (action === 'getData') data = getData_();
     else if (action === 'saveWorkout') data = saveWorkout(payload);
@@ -65,11 +68,7 @@ function fmt_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-
 
 function getData_() {
   var ss = SpreadsheetApp.openById(SSID);
-  var log = ss.getSheetByName('訓練紀錄').getDataRange().getDisplayValues().slice(1)
-    .filter(function (r) { return r[1] && r[3]; })
-    .map(function (r) {
-      return { d: r[1], day: r[2], ex: r[3], set: r[4], kg: Number(r[5]) || 0, reps: Number(r[6]) || 0 };
-    });
+  // 前端 v2.2 起直接用 raw 自行展開每一組，不再讀「訓練紀錄」公式表（讀取比較快，也包含新增的動作）
   var menu = ss.getSheetByName('動作').getDataRange().getDisplayValues().slice(1)
     .filter(function (r) { return r[0]; })
     .map(function (r) { return { ex: r[0], day: r[1], part: r[2], w: Number(r[3]) || 0, k: Number(r[4]) || 0 }; });
@@ -80,6 +79,7 @@ function getData_() {
     var sh = ss.getSheetByName(day + '紀錄');
     if (!sh || sh.getLastRow() < 2) return;
     var v = sh.getDataRange().getValues(), hdr = v[0];
+    var ai = hdr.indexOf(ABS_COLS[0]), as = hdr.indexOf(ABS_COLS[1]);
     v.slice(1).forEach(function (r) {
       if (!r[0] || !r[1]) return;
       var items = {};
@@ -88,7 +88,8 @@ function getData_() {
         if (!m) return;
         (items[m[1]] = items[m[1]] || {})[KEY[m[2]]] = (r[i] === '' ? '' : Number(r[i]));
       });
-      raw.push({ id: String(r[0]), day: day, d: fmt_(r[1]), items: items });
+      var abs = (ai >= 0 && r[ai] !== '') ? { r: Number(r[ai]), s: (as >= 0 && r[as] !== '') ? Number(r[as]) : '' } : null;
+      raw.push({ id: String(r[0]), day: day, d: fmt_(r[1]), items: items, abs: abs });
     });
   });
   var bsh = ss.getSheetByName('身體狀況');
@@ -100,22 +101,41 @@ function getData_() {
     now: Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'),
     today: Utilities.formatDate(now, TZ, 'yyyy-MM-dd'),
     target: Number(cfg.getRange('B2').getValue()) || 3,
-    days: days, menu: menu, log: log, raw: raw, body: body
+    days: days, menu: menu, raw: raw, body: body
   };
 }
 
 function newId_() { return Utilities.getUuid().slice(0, 8); }
 function toDate_(s) { return Utilities.parseDate(s, TZ, 'yyyy-MM-dd'); }
 function num_(v) { return (v === '' || v === null || v === undefined || isNaN(Number(v))) ? '' : Number(v); }
+// 前端送 lite:true 時，寫完只回 {saved:true}，不再重讀整份試算表（儲存快很多）
+var LITE_ = false;
 function withLock_(fn) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { fn(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
-  return getData_();
+  return LITE_ ? { saved: true } : getData_();
 }
-function findRow_(sh, id) {
+function findRowOrNull_(sh, id) {
+  if (!id || sh.getLastRow() < 2) return null;
   var ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
   for (var i = 1; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 1;
-  throw new Error('找不到這筆紀錄（可能已被刪除）');
+  return null;
+}
+function findRow_(sh, id) {
+  var r = findRowOrNull_(sh, id);
+  if (!r) throw new Error('找不到這筆紀錄（可能已被刪除）');
+  return r;
+}
+function ensureAbsCols_(sh) {
+  var hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  var miss = ABS_COLS.filter(function (c) { return hdr.indexOf(c) < 0; });
+  if (miss.length) sh.getRange(1, sh.getLastColumn() + 1, 1, miss.length).setValues([miss]);
+}
+// 有 ID 就覆寫、沒有就新增：前端重送同一筆時不會重複
+function upsert_(sh, id, row) {
+  var r = findRowOrNull_(sh, id);
+  if (r) sh.getRange(r, 1, 1, row.length).setValues([row]);
+  else sh.appendRow(row);
 }
 function workoutRow_(sh, p, id) {
   var hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
@@ -125,6 +145,8 @@ function workoutRow_(sh, p, id) {
     h = String(h);
     if (h === 'ID') return id;
     if (h === '日期') return toDate_(p.date);
+    if (h === ABS_COLS[0]) return p.abs ? num_(p.abs.r) : '';
+    if (h === ABS_COLS[1]) return p.abs ? num_(p.abs.s) : '';
     var m = h.match(/^(.*)_(熱身|正式|突破|次數)$/);
     if (!m || !by[m[1]]) return '';
     return num_(by[m[1]][KEY[m[2]]]);
@@ -143,13 +165,22 @@ function bodySheet_() { return SpreadsheetApp.openById(SSID).getSheetByName('身
 function saveWorkout(p) {
   return withLock_(function () {
     var sh = daySheet_(p.day);
-    sh.appendRow(workoutRow_(sh, p, newId_()));
-    if (p.body) { var b = bodySheet_(); p.body.date = p.date; b.appendRow(bodyRow_(p.body, newId_())); b.getRange(b.getLastRow(), 2).setNumberFormat('yyyy-mm-dd'); }
+    ensureAbsCols_(sh);
+    var id = p.id || newId_();
+    upsert_(sh, id, workoutRow_(sh, p, id));
+    if (p.body) {
+      var b = bodySheet_(), bid = p.body.id || newId_();
+      p.body.date = p.date;
+      upsert_(b, bid, bodyRow_(p.body, bid));
+      b.getRange(findRow_(b, bid), 2).setNumberFormat('yyyy-mm-dd');
+    }
   });
 }
 function updateWorkout(p) {
   return withLock_(function () {
-    var sh = daySheet_(p.day), r = findRow_(sh, p.id), row = workoutRow_(sh, p, p.id);
+    var sh = daySheet_(p.day);
+    ensureAbsCols_(sh);
+    var r = findRow_(sh, p.id), row = workoutRow_(sh, p, p.id);
     sh.getRange(r, 1, 1, row.length).setValues([row]);
   });
 }
@@ -157,7 +188,11 @@ function deleteWorkout(p) {
   return withLock_(function () { var sh = daySheet_(p.day); sh.deleteRow(findRow_(sh, p.id)); });
 }
 function saveBody(p) {
-  return withLock_(function () { var b = bodySheet_(); b.appendRow(bodyRow_(p, newId_())); b.getRange(b.getLastRow(), 2).setNumberFormat('yyyy-mm-dd'); });
+  return withLock_(function () {
+    var b = bodySheet_(), bid = p.id || newId_();
+    upsert_(b, bid, bodyRow_(p, bid));
+    b.getRange(findRow_(b, bid), 2).setNumberFormat('yyyy-mm-dd');
+  });
 }
 function updateBody(p) {
   return withLock_(function () { var b = bodySheet_(), r = findRow_(b, p.id); b.getRange(r, 1, 1, 7).setValues([bodyRow_(p, p.id)]); });
