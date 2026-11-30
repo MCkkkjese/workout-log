@@ -29,7 +29,7 @@
 ### 3. Google Apps Script 後端 API + GitHub Pages 獨立前端「重訓紀錄」（目前主力網頁）
 - **GitHub Repo**：https://github.com/MCkkkjese/workout-log （本機已初始化 `.git`，可用 Sourcetree 或 `git push` 管理）
 - **GitHub Pages 線上網址**：https://mckkkjese.github.io/workout-log/
-- **前端本機檔案**：`index.html`、`version.json`、`manifest.json`、`apple-touch-icon.png`（iOS `🏋🏻` Emoji＋白漸層）、`icon-192.png`、`icon-512.png`
+- **前端本機檔案**：`index.html`、`version.json`、`manifest.json`、`apple-touch-icon.png`（iOS `🏋🏻` Emoji＋奶茶色漸層 `#ECDFCC`→`#D0B38F`，emoji 佔 58% 寬；v2.3.4 起。產生方式：用 macOS AppKit（swift）把 emoji 畫成 PNG——PIL 沒有 raqm 時膚色修飾字元不會合併——再用 PIL 疊到漸層上）、`icon-192.png`、`icon-512.png`
 - **後端檔案**：`apps-script/Code.gs`（已同步部署到 Apps Script「重訓儀表板」專案，版本 5；執行身分：**我**、誰可以存取：**所有人**）
   - `/exec` 網址：`https://script.google.com/macros/s/AKfycbzI24qk2i3BUXBsDqUchV4JmmpU-NgGskHZTKzd26LEIkjIqXaYTD3EysZtcoC7bZFu/exec`
   - 支援 `doGet(e)`（`?api=1` 回傳 JSON）與 `doPost(e)`（`Content-Type: text/plain;charset=utf-8` 避開 CORS preflight），可選設 `API_TOKEN`
@@ -65,7 +65,7 @@
   - **突破**：第 3 組「正式｜突破」切換，預設正式；正式時突破重量不存（空白）。切到突破時若突破 ≤ 正式會自動帶正式 +2.5。**統計上「有突破」（v2.2.1 起，使用者指定）＝這次這個動作最重的一組（正式或突破取大，不算熱身，`sessMax()`）比「上次做同一個動作」最重的一組還重**，第一次做的動作不算。在 `derive()` 由舊到新算出 `M.brk[紀錄ID|動作]`、`M.breaks`（含比上次多幾 kg）、`M.lastMax`；`isBreak(r, ex)` 查 `M.brk`。突破開關只決定突破重量存不存（修改舊紀錄時用 `bFilled()` 判斷開關初始狀態）
   - **熱身預設**：上次熱身重量 → 菜單熱身重量（要比正式輕）→ 正式的一半（四捨五入到 0.5）
   - **腹肌 · 羅馬椅抬腿**：每個訓練日表單最後一張卡，「今天有做」＋每組次數＋組數（預設帶上次，第一次 12 下 × 3 組）
-- **版本紀錄（11/17 之後）**：v2.1.2 身體狀況選擇器改用線條心電圖 SVG；v2.1.3 iOS 禁止雙指與連點放大；v2.2.0（11/30）開始健身草稿、待上傳佇列、突破開關、腹肌、熱身預設修正、0.5 kg 步進、大提示、首頁突破與最大重量、cache-first service worker＋新版提示、lite 儲存；v2.2.1 突破紀錄卡移到首頁主卡正下方，突破改成「比上次同動作更重就算」、更新提示列出新功能；v2.2.2 紀錄列表一律新到舊（同一天越晚存的越上面，`newestFirst()`），日期統一成 yyyy-mm-dd（`normD()`）；v2.2.3 修正更新後仍是舊版、提示一直跳（快取改名 `gym-shell-v2` 讓舊快取作廢）；v2.3.0 導覽列中間改成 ▶ 開始健身＋計時器，取代 ＋ 與首頁開始按鈕；v2.3.1 動作卡改成四列一組一列＋右側 ✓；v2.3.2 訓練頁改成全螢幕獨立頁面（固定標題列與底部完成鈕）
+- **版本紀錄（11/17 之後）**：v2.1.2 身體狀況選擇器改用線條心電圖 SVG；v2.1.3 iOS 禁止雙指與連點放大；v2.2.0（11/30）開始健身草稿、待上傳佇列、突破開關、腹肌、熱身預設修正、0.5 kg 步進、大提示、首頁突破與最大重量、cache-first service worker＋新版提示、lite 儲存；v2.2.1 突破紀錄卡移到首頁主卡正下方，突破改成「比上次同動作更重就算」、更新提示列出新功能；v2.2.2 紀錄列表一律新到舊（同一天越晚存的越上面，`newestFirst()`），日期統一成 yyyy-mm-dd（`normD()`）；v2.2.3 修正更新後仍是舊版、提示一直跳（快取改名 `gym-shell-v2` 讓舊快取作廢）；v2.3.0 導覽列中間改成 ▶ 開始健身＋計時器，取代 ＋ 與首頁開始按鈕；v2.3.1 動作卡改成四列一組一列＋右側 ✓；v2.3.2 訓練頁改成全螢幕獨立頁面（固定標題列與底部完成鈕）；v2.3.3 ▶ 置中；v2.3.4 桌面圖示改奶茶色背景（`apple-touch-icon.png?v=2` 避免 iOS 用舊圖）
 
 ## 菜單（`動作` 分頁）
 - **推日**：臥推 22.5、胸推 20、肩推 17.5、側平舉（躺 45 度）7.5、三頭屈伸 熱身 16.25 / 做組 18.75
