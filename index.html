@@ -397,8 +397,8 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v2.2.2';
-var APP_UPDATED = '2026-11-30 23:34';
+var APP_VERSION = 'v2.2.3';
+var APP_UPDATED = '2026-11-30 23:55';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzI24qk2i3BUXBsDqUchV4JmmpU-NgGskHZTKzd26LEIkjIqXaYTD3EysZtcoC7bZFu/exec';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
@@ -1322,6 +1322,8 @@ setInterval(function(){var el=$('elapsedTx'),dr=getDraft();if(el&&dr)el.textCont
 })();
 
 /* ---------- 新版檢查：先用手機裡的版本秒開，畫面出來後才問要不要更新 ---------- */
+// 要和 sw.js 的 CACHE、SHELL 一致
+var SHELL_CACHE='gym-shell-v2';
 var SHELL_FILES=['index.html','manifest.json','apple-touch-icon.png','icon-192.png','icon-512.png'];
 var newVer=null;
 function checkAppUpdate(){
@@ -1330,7 +1332,21 @@ function checkAppUpdate(){
     return r.ok?r.json():null;
   }).then(function(info){
     if(!info||!info.v||info.v===APP_VERSION)return;
-    try{if(sessionStorage.getItem('gym_skip_v')===info.v)return;}catch(e){}
+    try{
+      if(sessionStorage.getItem('gym_skip_v')===info.v)return;
+      // 剛按過更新卻還是舊版：自動清快取再重整一次；還是不行就這次先不再問，避免一直跳
+      if(sessionStorage.getItem('gym_just_updated')===info.v){
+        sessionStorage.removeItem('gym_just_updated');
+        if(sessionStorage.getItem('gym_retry_v')!==info.v){
+          sessionStorage.setItem('gym_retry_v',info.v);
+          clearShellCaches().then(function(){var u=new URL(location.href);u.searchParams.set('_v',info.v+'r');location.replace(u.toString());});
+          return;
+        }
+        sessionStorage.setItem('gym_skip_v',info.v);
+        toast('新版還在準備中，等一下再打開就會更新');
+        return;
+      }
+    }catch(e){}
     newVer=info.v;showUpdatePrompt(newNotes(info));
   }).catch(function(){});
 }
@@ -1358,19 +1374,31 @@ function showUpdatePrompt(log){
   requestAnimationFrame(function(){el.classList.add('on');});
 }
 function hideUpdatePrompt(){var el=$('updbar');if(el)el.classList.remove('on');}
+function clearShellCaches(){
+  return ('caches' in window)?caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('gym-shell')===0;}).map(function(k){return caches.delete(k);}));}):Promise.resolve();
+}
 function applyUpdate(btn){
   saveDraft();
   btn.disabled=true;btn.textContent='更新中…';
   var v=newVer;
-  // 把新版檔案寫進 service worker 用的同一個快取，之後打開就直接是新版
-  var p=('caches' in window)?caches.open('gym-shell').then(function(c){
+  // 先讓 service worker 也檢查自己有沒有新版
+  var swUp=('serviceWorker' in navigator)?navigator.serviceWorker.getRegistration().then(function(r){return r&&r.update();}).catch(function(){}):Promise.resolve();
+  // 下載新版（no-store：service worker 會放行走網路），確認真的是新版本才寫進快取
+  var p=!('caches' in window)?Promise.resolve():swUp.then(function(){return caches.open(SHELL_CACHE);}).then(function(c){
     return Promise.all(SHELL_FILES.map(function(u){
       return fetch(u+'?_v='+encodeURIComponent(v),{cache:'no-store'}).then(function(res){
         if(!res.ok)throw new Error('下載 '+u+' 失敗');
-        return c.put(u,res);
+        return u!=='index.html'?{u:u,res:res}:res.clone().text().then(function(txt){
+          if(txt.indexOf("APP_VERSION = '"+v+"'")<0)throw new Error('STALE');
+          return {u:u,res:res};
+        });
       });
-    }));
-  }):Promise.resolve();
+    })).then(function(list){return Promise.all(list.map(function(x){return c.put(x.u,x.res);}));});
+  }).catch(function(e){
+    // 拿到的不是新版（或快取壞掉）：整個清掉，重新整理時直接從網路抓
+    if(e&&e.message==='STALE')return clearShellCaches();
+    throw e;
+  });
   p.then(function(){
     try{sessionStorage.setItem('gym_just_updated',v);}catch(e){}
     var u=new URL(location.href);u.searchParams.set('_v',v);location.replace(u.toString());

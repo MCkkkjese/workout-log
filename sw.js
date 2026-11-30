@@ -1,7 +1,11 @@
 // 秒開：網頁本身一律先用手機裡存的版本（cache-first），不等網路。
-// 有沒有新版由頁面自己檢查 version.json，使用者同意後頁面會把新版檔案寫進同一個快取再重新整理。
+// 有沒有新版由頁面自己檢查 version.json，使用者同意後頁面會用 {cache:'no-store'} 下載新版、寫進同一個快取再重新整理。
 // 只處理本站的檔案；Apps Script API 與 version.json 不經過快取。
-var CACHE = 'gym-shell';
+//
+// 快取名稱要和 index.html 的 SHELL_CACHE 一致；檔案清單要和 SHELL_FILES 一致。
+// v2（2026-12-01）：舊版會把「下載新版」的請求也用快取回應，導致永遠更新不了。
+// 換新名稱後，啟用時會刪掉舊快取，手機下次打開就會從網路拿到最新版。
+var CACHE = 'gym-shell-v2';
 var SHELL = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -29,13 +33,15 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('version.json') || url.pathname.endsWith('sw.js')) return;
+  // 頁面在「更新到新版」時用 no-store 下載：一定要走網路，不能回快取
+  if (req.mode !== 'navigate' && (req.cache === 'no-store' || req.cache === 'reload')) return;
   var key = req.mode === 'navigate' ? 'index.html' : req;
   e.respondWith(
     caches.open(CACHE).then(function (c) {
       return c.match(key, { ignoreSearch: true }).then(function (hit) {
         if (hit) return hit;
-        // 快取沒有（第一次）才走網路，順便存起來
-        return fetch(req).then(function (res) {
+        // 快取沒有（第一次或剛換快取名稱）才走網路，順便存起來
+        return fetch(req.mode === 'navigate' ? new Request('index.html', { cache: 'no-store' }) : req).then(function (res) {
           if (res && res.ok) c.put(key, res.clone());
           return res;
         });
