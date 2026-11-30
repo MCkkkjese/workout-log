@@ -288,6 +288,20 @@ input,textarea{font:inherit;color:var(--text)}
 .mask.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:26px 26px 0 0;border-top:1px solid var(--line);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);padding:10px 16px calc(24px + env(safe-area-inset-bottom))}
 .sheet.on{transform:none}
+/* 訓練進行中：全螢幕獨立頁面，從右邊滑進來 */
+.sheet.full{top:0;max-height:none;border-radius:0;border-top:0;padding:0 16px 0;transform:translateX(104%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.sheet.full.on{transform:none}
+.sheet.full .grab{display:none}
+html.noscroll,html.noscroll body{overflow:hidden}
+.fhead{position:sticky;top:0;z-index:5;margin:0 -16px 6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 10px;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.fback{min-width:44px;min-height:44px;padding:0 10px 0 4px;display:inline-flex;align-items:center;gap:2px;font-size:15px;font-weight:600;color:var(--accent);flex:0 0 auto}
+.fback svg{width:22px;height:22px}
+.fttl{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px}
+.fttl b{font-family:var(--serif);font-size:20px}
+.fprog{min-width:72px;text-align:right;font-size:13px;font-weight:700;color:var(--good);flex:0 0 auto;padding-right:4px}
+.fsave{position:sticky;bottom:0;z-index:5;margin:14px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(0,0,0,0))}
+.fsave .save{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px var(--btn-shadow)}
+.fsave .save svg{width:20px;height:20px}
 .sheet .in{max-width:560px;margin:0 auto}
 .grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 14px}
 .sheet h3{font-family:var(--serif);margin:0 0 14px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
@@ -422,8 +436,8 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v2.3.1';
-var APP_UPDATED = '2026-12-01 00:09';
+var APP_VERSION = 'v2.3.2';
+var APP_UPDATED = '2026-12-01 00:15';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzI24qk2i3BUXBsDqUchV4JmmpU-NgGskHZTKzd26LEIkjIqXaYTD3EysZtcoC7bZFu/exec';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
@@ -516,6 +530,7 @@ var ICO = {
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
   pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
   play:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9.5 2.5h5"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
   bigcheck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
@@ -1080,11 +1095,27 @@ function render(){
 
 /* ---------- forms ---------- */
 var form=null;
-function openSheet(html){$('sheetBody').innerHTML=html;$('sheet').scrollTop=0;$('sheet').classList.add('on');$('mask').classList.add('on');}
+// full=true：訓練進行中用的全螢幕獨立頁面（從右邊滑進來）；其他維持下方抽屜
+function openSheet(html,full){
+  var sh=$('sheet');
+  clearTimeout(closeSheet._t);
+  if(full!==sh.classList.contains('full')){
+    sh.style.transition='none';sh.classList.toggle('full',!!full);
+    void sh.offsetHeight;sh.style.transition='';
+  }
+  $('sheetBody').innerHTML=html;sh.scrollTop=0;
+  sh.classList.add('on');
+  $('mask').classList.toggle('on',!full);
+  document.documentElement.classList.toggle('noscroll',!!full);
+}
 function closeSheet(){
   var wasDraft=form&&form.type==='w'&&!form.id&&!form.saved;
   if(wasDraft)saveDraft();
-  $('sheet').classList.remove('on');$('mask').classList.remove('on');form=null;
+  var sh=$('sheet');
+  sh.classList.remove('on');$('mask').classList.remove('on');form=null;
+  document.documentElement.classList.remove('noscroll');
+  // 滑出去的動畫跑完再換回抽屜樣式
+  clearTimeout(closeSheet._t);closeSheet._t=setTimeout(function(){if(!sh.classList.contains('on')){sh.style.transition='none';sh.classList.remove('full');void sh.offsetHeight;sh.style.transition='';}},320);
   if(wasDraft)render(); // 導覽列中間要顯示計時中
 }
 // 按下導覽列中間的播放鍵：問今天要練什麼，選好就開始計時
@@ -1147,6 +1178,10 @@ function syncK(i,src){
   var v=src?src.value:($('in'+i+'k')||{}).value;
   ['k','k2','k3'].forEach(function(x){var el=$('in'+i+x);if(el&&el!==src)el.value=v;});
 }
+function updProg(){
+  var el=$('fprog');if(!el||!form||form.type!=='w')return;
+  var sd=setsDone({items:form.items});el.textContent=sd.n+' / '+sd.t+' 組';
+}
 function absDefault(){var a=M.lastAbs;return {on:false,r:a&&hasV(a.r)?a.r:12,s:a&&hasV(a.s)?a.s:3};}
 function openWorkout(day,rec){
   var list=D.menu.filter(function(m){return m.day===day;});
@@ -1167,9 +1202,17 @@ function openWorkout(day,rec){
       var d=defaults(m.ex);return {ex:m.ex,on:true,w:d.w,k:d.k,b:d.b,r:d.r,bOn:false,sets:{}};}),
       abs:rec?(rec.abs&&hasV(rec.abs.r)?{on:true,r:rec.abs.r,s:hasV(rec.abs.s)?rec.abs.s:''}:absDefault()):absDefault()};
   }
-  var h='<h3><span style="color:'+col(day)+'">'+(rec?'修改 ':'')+esc(day)+(rec?'':' <span class="tmr">'+ICO.clock+'<span data-clock>'+clock(form.startedAt)+'</span></span>')+'</span><button data-close>'+(rec?'取消':'先收起來')+'</button></h3>';
-  if(rec)h+='<div class="editing">正在修改 '+md(rec.d)+' 的紀錄</div>';
-  else h+='<div class="editing" style="color:var(--sub)">每改一格都會先存在手機，網頁被關掉也不會不見；練完再按最下面的儲存。</div>';
+  var h;
+  if(rec){
+    h='<h3><span style="color:'+col(day)+'">修改 '+esc(day)+'</span><button data-close>取消</button></h3>';
+    h+='<div class="editing">正在修改 '+md(rec.d)+' 的紀錄</div>';
+  }else{
+    // 全螢幕訓練頁：固定標題列（收起／訓練日＋計時／進度）
+    h='<div class="fhead"><button class="fback" data-close aria-label="收起，訓練繼續計時">'+ICO.down+'<span>收起</span></button>'+
+      '<div class="fttl"><b style="color:'+col(day)+'">'+esc(day)+'</b><span class="tmr">'+ICO.clock+'<span data-clock>'+clock(form.startedAt)+'</span></span></div>'+
+      '<span class="fprog" id="fprog"></span></div>';
+    h+='<div class="editing" style="color:var(--sub);margin-top:4px">每改一格都會先存在手機，網頁被關掉也不會不見。收起來訓練也會繼續計時。</div>';
+  }
   h+='<div class="fld"><label>日期</label><input type="date" id="fdate" value="'+esc(form.date)+'"></div>';
   form.rec=!!rec;
   form.items.forEach(function(it,i){
@@ -1183,11 +1226,17 @@ function openWorkout(day,rec){
     h+='<div class="lab">重量預設是你上次這個動作填的數字。做完一組按右邊的 ✓；第 3 組狀況好就切「突破」，突破重量才會存。</div>';
     h+='<div class="bodysec"><div class="lab" style="font-size:16px;color:var(--text);font-weight:700">練完的身體狀況<span class="opt">選填，沒填就不記</span></div>'+bodyFields(dr&&dr.body)+'</div>';
   }
-  h+='<button class="save" id="saveBtn" data-save>'+(rec?'儲存修改':'練完了，儲存 '+esc(day))+'</button>';
-  if(rec)h+='<button class="del" data-del>刪除這筆紀錄</button>';
-  else h+='<button class="del" data-discard>放棄這次紀錄</button>';
-  openSheet(h);
-  if(!rec){saveDraft();renderNav();}
+  if(rec){
+    h+='<button class="save" id="saveBtn" data-save>儲存修改</button>';
+    h+='<button class="del" data-del>刪除這筆紀錄</button>';
+    openSheet(h);
+  }else{
+    h+='<button class="del" data-discard>放棄這次紀錄</button>';
+    // 底部固定的完成鈕，不用滑到最下面
+    h+='<div class="fsave"><button class="save" id="saveBtn" data-save>'+ICO.check+'<span>完成訓練，儲存'+esc(day)+'</span></button></div>';
+    openSheet(h,true);
+    saveDraft();renderNav();updProg();
+  }
 }
 function openBody(rec){
   form={type:'b',id:rec?rec.id:null};
@@ -1313,7 +1362,7 @@ document.addEventListener('click',function(ev){
   if(ds.discard!==undefined){doDiscard(t);return;}
   if(ds.resume!==undefined){var dr=getDraft();if(dr)openWorkout(dr.day);return;}
   if(ds.flush!==undefined){flushOutbox();toast('重新上傳中…');return;}
-  if(ds.skip!==undefined){var i=+ds.skip,it=form.items[i];it.on=!it.on;$('exf'+i).classList.toggle('off',!it.on);t.textContent=it.on?'今天沒做':'恢復';saveDraft();return;}
+  if(ds.skip!==undefined){var i=+ds.skip,it=form.items[i];it.on=!it.on;$('exf'+i).classList.toggle('off',!it.on);t.textContent=it.on?'今天沒做':'恢復';saveDraft();updProg();return;}
   if(ds.mode){
     var mp=ds.mode.split(','),bi=+mp[0],bit=form.items[bi],want=mp[1]==='b';
     if(bit.bOn===want)return;
@@ -1328,6 +1377,7 @@ document.addEventListener('click',function(ev){
     if(sp[1]==='w')ss.w=!ss.w;else{ss.k=ss.k||[false,false,false];ss.k[+sp[2]]=!ss.k[+sp[2]];}
     t.classList.toggle('on');var row=t.closest('.srow');if(row)row.classList.toggle('done',t.classList.contains('on'));
     if(navigator.vibrate&&t.classList.contains('on'))try{navigator.vibrate(15);}catch(e){}
+    updProg();
     if(!si.on){si.on=true;$('exf'+sp[0]).classList.remove('off');$('exf'+sp[0]).querySelector('[data-skip]').textContent='今天沒做';}
     saveDraft();return;
   }
