@@ -47,7 +47,7 @@ function doPost(e) {
     LITE_ = !!body.lite && action !== 'getData' && action !== 'addExercise' && action !== 'updateExercise';
     var data;
     if (action === 'getData') data = getData_();
-    else if (action === 'saveWorkout') data = saveWorkout(payload);
+    else if (action === 'saveWorkout') { data = saveWorkout(payload); clearSess_(payload); }
     else if (action === 'updateWorkout') data = updateWorkout(payload);
     else if (action === 'deleteWorkout') data = deleteWorkout(payload);
     else if (action === 'saveBody') data = saveBody(payload);
@@ -55,6 +55,9 @@ function doPost(e) {
     else if (action === 'deleteBody') data = deleteBody(payload);
     else if (action === 'addExercise') data = addExercise(payload);
     else if (action === 'updateExercise') data = updateExercise(payload);
+    else if (action === 'saveNotify') data = saveNotify(payload);
+    else if (action === 'testNotify') data = testNotify(payload);
+    else if (action === 'sessionPing') data = sessionPing(payload);
     else throw new Error('未知的操作：' + action);
     return jsonOut_({ ok: true, data: data });
   } catch (err) {
@@ -63,6 +66,10 @@ function doPost(e) {
 }
 
 function getData() { return getData_(); }
+// 訓練存好了：清掉「訓練進行中」狀態，之後不會再提醒還沒存
+function clearSess_(p) {
+  try { var sp = PropertiesService.getScriptProperties(), s = JSON.parse(sp.getProperty('sess') || 'null'); if (s && (!s.date || s.date <= p.date)) sp.deleteProperty('sess'); } catch (e) {}
+}
 
 function fmt_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || ''); }
 
@@ -101,7 +108,8 @@ function getData_() {
     now: Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm'),
     today: Utilities.formatDate(now, TZ, 'yyyy-MM-dd'),
     target: Number(cfg.getRange('B2').getValue()) || 3,
-    days: days, menu: menu, raw: raw, body: body
+    days: days, menu: menu, raw: raw, body: body,
+    notify: (typeof notifyCfg_ === 'function') ? notifyCfg_() : null
   };
 }
 
