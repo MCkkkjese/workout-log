@@ -349,6 +349,21 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 .ntfp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ntfp button{min-height:42px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--sub)}
 .ntfp button.on{border-color:var(--accent);background:var(--sel-bg);color:var(--text)}
+.ntfq{display:flex;align-items:center;gap:10px;margin-bottom:4px}.ntfq input{flex:1;min-width:0}
+.ntfq input,.nct,.ncx{min-height:44px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;color:var(--text);outline:none;color-scheme:light;font-family:inherit}
+html[data-theme="dark"] .ntfq input,html[data-theme="dark"] .nct{color-scheme:dark}.ntfq span{color:var(--sub);font-size:14px}
+.ncu{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.ncu.off{opacity:.55}
+.ncr{display:flex;align-items:center;gap:10px}.ncr .nct{flex:1;min-width:0;font-size:20px;font-weight:700}
+.ncr .ntfi{width:auto;min-height:0;padding:0;border:0}
+.ncd{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.ncd button{min-height:38px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--sub)}
+.ncd button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.ncx{width:100%}
+.ncb{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ncb button{background:none;border:0;font-size:14px;color:var(--sub);min-height:36px;padding:0 4px}
+.ncb .ncsk.on{color:var(--text)}.ncb .ncdel{color:var(--bad);font-weight:600}
+.ncadd{width:100%;min-height:46px;border-radius:14px;background:var(--bg2);border:1px dashed var(--accent);color:var(--accent);font-size:15px;font-weight:700;margin-bottom:6px}
 .ntfoff{width:100%;margin-top:14px;min-height:44px;border-radius:14px;background:none;border:1px solid var(--line);color:var(--bad);font-size:14px;font-weight:600}
 .del{width:100%;min-height:48px;padding:12px;border-radius:16px;background:rgba(181,87,75,.1);color:var(--bad);font-weight:700;margin-top:10px;border:1px solid rgba(181,87,75,.28)}
 .del.sure{background:var(--bad);color:#fff}
@@ -453,8 +468,8 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v2.4.0';
-var APP_UPDATED = '2026-12-01 19:04';
+var APP_VERSION = 'v2.4.1';
+var APP_UPDATED = '2026-12-01 21:03';
 var DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzI24qk2i3BUXBsDqUchV4JmmpU-NgGskHZTKzd26LEIkjIqXaYTD3EysZtcoC7bZFu/exec';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
@@ -1359,6 +1374,11 @@ document.addEventListener('click',function(ev){
   if(ds.ntfoff!==undefined){ntfDisable(t);return;}
   if(ds.ntftest!==undefined){ntfTest(t);return;}
   if(ds.ntfcat){var nc=ntfCfg();nc.t[ds.ntfcat]=nc.t[ds.ntfcat]?0:1;t.classList.toggle('on',!!nc.t[ds.ntfcat]);ntfSet({t:nc.t});return;}
+  if(ds.ncadd!==undefined){var nl=ncList();nl.push({id:'c'+Date.now().toString(36),time:'18:30',days:[1,2,3,4,5,6,7],text:'',skip:1,on:1});ntfSet({custom:nl});render();toast('新增好了，改一下時間和星期幾');return;}
+  if(ds.ncdel){var b2=t;if(!b2.classList.contains('sure')){b2.classList.add('sure');b2.textContent='確定刪除？';return;}ntfSet({custom:ncList().filter(function(r){return r.id!==ds.ncdel;})});render();toast('提醒刪掉了');return;}
+  if(ds.ncday){var pr=ds.ncday.split(':'),dn=+pr[1];ncEdit(pr[0],function(r){r.days=r.days||[];var ix=r.days.indexOf(dn);if(ix>=0)r.days.splice(ix,1);else r.days.push(dn);r.days.sort();});t.classList.toggle('on');return;}
+  if(ds.ncskip){ncEdit(ds.ncskip,function(r){r.skip=r.skip===0?1:0;},true);return;}
+  if(ds.ncon){ncEdit(ds.ncon,function(r){r.on=r.on===0?1:0;},true);return;}
   if(ds.ntfpause!==undefined){var pn=+ds.ntfpause;ntfSet({pauseUntil:pn?fd(add(pd(D.today),pn-1)):''});render();toast(pn?'通知暫停到 '+md(fd(add(pd(D.today),pn-1))):'通知恢復了');return;}
   if(ds.newbody!==undefined){openBody();return;}
   if(ds.editw){var r=findRaw(ds.editw);if(r)openWorkout(r.day,r);return;}
@@ -1425,6 +1445,12 @@ document.addEventListener('change',function(e){
   var el=e.target;if(!el)return;
   if(el.id==='ntfM'&&el.value)ntfSet({morning:el.value});
   if(el.id==='ntfE'&&el.value)ntfSet({evening:el.value});
+  if(el.id==='ntfQF'&&el.value)ntfSet({quietFrom:el.value});
+  if(el.id==='ntfQT'&&el.value)ntfSet({quietTo:el.value});
+  if(el.classList&&el.classList.contains('nct')&&el.value)ncEdit(el.dataset.ncid,function(r){r.time=el.value;});
+});
+document.addEventListener('input',function(e){
+  var el=e.target;if(el&&el.classList&&el.classList.contains('ncx'))ncEdit(el.dataset.ncid,function(r){r.text=el.value;});
 });
 // 每秒更新畫面上所有的訓練計時（首頁卡片、導覽列、訓練表單）
 setInterval(function(){
@@ -1466,7 +1492,7 @@ var FB_CFG={apiKey:'AIzaSyDvTFDnQbqY66DZZIjre66PFYkj7H6W8iA',authDomain:'workout
 var VAPID_KEY='BFdIgVZ5hdAk0MTMNcgAOnoUMRRo0LneHce0U9D6JZrf8WjcsBXRQNrBbZ3rRwXs56ee2KTenEF0dVieGExSTVI';
 var FB_VER='10.14.1';
 var NKEY='gym_notify';
-var NTF_DEF={on:true,morning:'08:00',evening:'17:30',quietFrom:'22:00',quietTo:'07:00',max:2,pauseUntil:'',t:{A1:1,A2:1,A3:1,B1:1,B2:1,B3:1,B4:1,C1:1,C2:1,D1:1,E1:1,G1:1}};
+var NTF_DEF={on:true,morning:'08:00',evening:'17:30',quietFrom:'22:00',quietTo:'07:00',max:2,pauseUntil:'',custom:[],t:{A1:1,A2:1,A3:1,B1:1,B2:1,B3:1,B4:1,C1:1,C2:1,D1:1,E1:1,G1:1}};
 var NTF_CATS=[
   ['訓練進行中',[['A1','練到一半滑出 App：告訴你還在記錄（最多 15 分鐘一則）'],['A2','開始超過 2 小時還沒按完成'],['A3','訓練放到隔天還沒儲存']]],
   ['每天提醒',[['B1','早上：這週還缺什麼、今天練什麼'],['B2','傍晚：今天還沒練'],['B3','本週達標：好好休息'],['B4','很多天沒練'],['D1','某個訓練日太久沒練（附在提醒裡）']]],
@@ -1531,6 +1557,8 @@ function ntfTest(btn){
     btn.disabled=false;btn.textContent='傳一則測試通知';toast('已送出，幾秒內會收到（先滑回主畫面看）');
   }).catch(function(e){btn.disabled=false;btn.textContent='傳一則測試通知';notice(false,'測試通知沒送出去',e.message);});
 }
+function ncList(){return JSON.parse(JSON.stringify(ntfCfg().custom||[]));}
+function ncEdit(id,fn,re){var l=ncList();l.forEach(function(r){if(r.id===id)fn(r);});ntfSet({custom:l});if(re)render();}
 var ntfSaveT=null;
 function ntfSet(patch){
   var c=ntfCfg();Object.keys(patch).forEach(function(k){c[k]=patch[k];});
@@ -1574,7 +1602,21 @@ function ntfCard(){
   h+='<div class="ntfst"><span class="ok">'+(paused?'暫停到 '+md(c.pauseUntil):'已開啟 ✓')+'</span><button class="mini" data-ntftest>傳一則測試通知</button></div>';
   h+='<div class="fld"><label>早上提醒</label><input type="time" id="ntfM" value="'+esc(c.morning)+'"></div>';
   h+='<div class="fld"><label>傍晚提醒</label><input type="time" id="ntfE" value="'+esc(c.evening)+'"></div>';
-  h+='<div class="ntfnote">22:00–07:00 不發；一天最多 '+c.max+' 則提醒（訓練進行中、新版本不算）；當天練過就不催你。</div>';
+  h+='<div class="ntfnote">早上提醒這週還缺哪天、今天練什麼；傍晚是今天還沒練才會提醒。一天最多 '+c.max+' 則（訓練進行中、新版本不算），當天練過就不催你。</div>';
+  h+='<div class="lab">安靜時段（這段時間不發）</div><div class="ntfq"><input type="time" id="ntfQF" value="'+esc(c.quietFrom)+'"><span>到</span><input type="time" id="ntfQT" value="'+esc(c.quietTo)+'"></div>';
+  h+='<div class="lab">自訂提醒</div>';
+  var cl=c.custom||[];
+  if(!cl.length)h+='<div class="ntfnote" style="margin-bottom:8px">自己設時間和星期幾，例如「週一三五 18:30 去健身」。</div>';
+  cl.forEach(function(r){
+    var id=esc(r.id),days=r.days||[];
+    h+='<div class="ncu'+(r.on===0?' off':'')+'"><div class="ncr"><input type="time" class="nct" data-ncid="'+id+'" value="'+esc(r.time||'')+'">'
+      +'<button class="ntfi ncon'+(r.on===0?'':' on')+'" data-ncon="'+id+'"><i class="sw"></i></button></div>'
+      +'<div class="ncd">'+['一','二','三','四','五','六','日'].map(function(n,i){return '<button data-ncday="'+id+':'+(i+1)+'" class="'+(days.indexOf(i+1)>=0?'on':'')+'">'+n+'</button>';}).join('')+'</div>'
+      +'<input class="ncx" data-ncid="'+id+'" maxlength="40" placeholder="通知標題（空白就用「該去健身囉 💪」）" value="'+esc(r.text||'')+'">'
+      +'<div class="ncb"><button class="ncsk'+(r.skip===0?'':' on')+'" data-ncskip="'+id+'">'+(r.skip===0?'☐':'☑')+' 今天練過就不提醒</button><button class="ncdel" data-ncdel="'+id+'">刪除</button></div></div>';
+  });
+  if(cl.length<8)h+='<button class="ncadd" data-ncadd>＋ 新增提醒</button>';
+  h+='<div class="ntfnote">自訂提醒照你設的時間發，不受安靜時段和每天上限限制；按暫停時不發。時間到後 15 分鐘內會收到。</div>';
   NTF_CATS.forEach(function(g){
     h+='<div class="lab">'+g[0]+'</div><div class="ntfl">';
     g[1].forEach(function(it){h+='<button class="ntfi'+(c.t[it[0]]?' on':'')+'" data-ntfcat="'+it[0]+'"><span>'+esc(it[1])+'</span><i class="sw"></i></button>';});

@@ -15,6 +15,7 @@ var NOTIFY_DEFAULT = {
   quietFrom: '22:00', quietTo: '07:00',
   max: 2,             // 每天最多幾則「排程通知」（訓練進行中、新版本不算）
   pauseUntil: '',     // yyyy-MM-dd，這天以前（含）不發排程通知
+  custom: [],         // 自訂提醒 [{id, time:'HH:mm', days:[1..7](1=週一), text, skip:1(今天練過就不發), on:1}]
   t: { A1: 1, A2: 1, A3: 1, B1: 1, B2: 1, B3: 1, B4: 1, C1: 1, C2: 1, D1: 1, E1: 1, G1: 1 }
 };
 
@@ -160,8 +161,11 @@ function notifyTick() {
     s.a2 = true; setJ_('sess', s);
   }
 
-  if (inQuiet_(cfg, m)) return;
-  if (cfg.pauseUntil && today <= cfg.pauseUntil) return;
+  var paused = !!(cfg.pauseUntil && today <= cfg.pauseUntil);
+  // 自訂提醒：使用者自己設的時間，不受安靜時段與每天上限限制（暫停時不發）
+  if (!paused) runCustom_(cfg, today, m, st);
+
+  if (inQuiet_(cfg, m) || paused) return;
 
   // G1：有新版本（每小時看一次 version.json）
   if (cfg.t.G1 && (!st.verAt || Date.now() - st.verAt > 3600000)) {
@@ -173,6 +177,28 @@ function notifyTick() {
   var mm = hmToMin_(cfg.morning), em = hmToMin_(cfg.evening);
   if (st.morning !== today && m >= mm && m < mm + 180) { st.morning = today; setJ_('tickState', st); runSlot_('morning', cfg, today); }
   else if (st.evening !== today && m >= em && m < em + 180) { st.evening = today; setJ_('tickState', st); runSlot_('evening', cfg, today); }
+}
+function runCustom_(cfg, today, m, st) {
+  var list = cfg.custom || [];
+  if (!list.length) return;
+  var dow = Number(Utilities.formatDate(new Date(), TZ, 'u')), S = null;
+  st.cu = st.cu || {};
+  list.forEach(function (r) {
+    if (!r || !r.id || r.on === 0 || !r.time) return;
+    if ((r.days || []).indexOf(dow) < 0 || st.cu[r.id] === today) return;
+    var t = hmToMin_(r.time);
+    if (m < t || m >= t + 60) return; // 錯過 1 小時內補發
+    st.cu[r.id] = today; setJ_('tickState', st);
+    if (!S) S = stats_();
+    var s = getJ_('sess', null), live = s && s.date === today;
+    if (r.skip !== 0 && (S.trainedToday || live)) return;
+    var auto = weekLine_(S) + (S.suggest && S.thisN < S.target ? '，今天練' + S.suggest + '？' : '');
+    var txt = String(r.text || '').trim();
+    push_(txt || '該去健身囉 💪', auto, { tag: 'custom-' + r.id, go: 'home', cat: 'CU' });
+  });
+  // 刪掉已經不存在的提醒
+  Object.keys(st.cu).forEach(function (k) { if (!list.some(function (r) { return r && r.id === k; })) delete st.cu[k]; });
+  setJ_('tickState', st);
 }
 function checkVersion_() {
   try {
