@@ -72,7 +72,7 @@
 - **後端** `apps-script/Notify.gs`（和 Code.gs 放同一個 Apps Script 專案）＋ `apps-script/appsscript.json`（必須有 `firebase.messaging`、`script.scriptapp`、`script.external_request`、`spreadsheets` 權限）。用 `ScriptApp.getOAuthToken()`＋`x-goog-user-project` 呼叫 FCM HTTP v1，**不用服務帳戶金鑰**
   - API 動作：`saveNotify`（推播代碼＋設定）、`testNotify`、`sessionPing`（ev=start/hide/end，網頁用 `sendBeacon` 送）；`saveWorkout` 會清掉進行中狀態；`getData` 多回 `notify` 設定
   - 試算表新分頁：`通知`（代碼、裝置、更新時間、狀態：使用中／停用／失效）、`通知紀錄`（每則發送結果）。設定與狀態存指令碼屬性：`notifyCfg`、`sess`、`sent`、`dayCount`、`tickState`、`lastVer`
-  - `installTriggers()` 手動執行一次 → 每 15 分鐘 `notifyTick()`：A2、安靜時段 22–07、暫停、G1 新版（每小時看 version.json）、早上／傍晚時段（錯過 3 小時內補發，一個時段只發優先順序最高的一則，一天最多 `max`=2 則）。`debugPreview()` 可在編輯器看今天會發什麼
+  - `installTriggers()` 手動執行一次 → 每 15 分鐘 `notifyTick()`：A2、安靜時段 22–07、暫停、G1 新版（每小時看 version.json）、早上／傍晚時段（錯過 3 小時內補發，一個時段只發優先順序最高的一則，一天最多 `max`=2 則）。`debugPreview()` 可在編輯器看今天會發什麼。**授權注意**：第一次授權時 Google 沒列出 firebase.messaging，FCM 回 403「insufficient authentication scopes」；在編輯器執行 `debugScopes()`（內含 `ScriptApp.requireScopes`）才會跳出補授權。部署後若改了權限要再「建立新版本」（目前部署版本 7）。發送結果看試算表「通知紀錄」
   - 第一批類別：A1 滑出 App（15 分鐘一則）、A2 超過 2 小時沒存、A3 隔天沒存、B1 早上缺什麼、B2 傍晚還沒練、B3 本週達標、B4 很多天沒練、C1 週一連續達標、C2 連續突破、D1 某日太久沒練、E1 月結算（月中才開始記錄只算之後的天數）、G1 新版本
 - **前端**：「其他 → 雜項」最上面的通知卡（`ntfCard()`）；iPhone 必須從主畫面打開才顯示開啟按鈕；`requestPermission()` 要在點擊當下呼叫。Firebase SDK（compat `10.14.1`）只在開啟／每 3 天更新代碼時才動態載入。本機 `gym_notify` 存 token 與設定
 - **sw.js** 自己處理 `push`（一定顯示通知，iOS 規定）與 `notificationclick`（App 開著就 postMessage `{go}`，沒開就開 `?go=resume|goal|home|body`）

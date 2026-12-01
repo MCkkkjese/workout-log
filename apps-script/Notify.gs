@@ -332,3 +332,10 @@ function debugPreview() {
   var cfg = notifyCfg_(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   Logger.log(JSON.stringify({ morning: morningCands_(cfg, today), evening: eveningCands_(cfg, today) }, null, 1));
 }
+// 查目前授權到哪些權限；若缺「firebase.messaging」，執行這個會跳出授權畫面補上
+// （2026-12-01：第一次授權時 Google 沒有列出 Firebase 那一項，要靠 requireScopes 才會問）
+function debugScopes() {
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/firebase.messaging']);
+  var t = ScriptApp.getOAuthToken();
+  Logger.log(UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + t, { muteHttpExceptions: true }).getContentText());
+}
