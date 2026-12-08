@@ -28,7 +28,7 @@
 
 ### 3. Google Apps Script 後端 API + Vercel 獨立前端「重訓紀錄」（目前主力網頁）
 - **GitHub Repo**：https://github.com/MCkkkjese/workout-log （本機已初始化 `.git`，可用 Sourcetree 或 `git push` 管理）
-- **線上網址（v2.5.0 起，2026-12-08 搬家）**：https://mck-workout-log.vercel.app/ （Vercel 專案 `mck-workout-log`，team「Wayne's projects」，連 GitHub repo，push 到 main 自動部署；`.vercelignore` 排除 apps-script 與 md）
+- **線上網址（v2.5.0 起，2026-12-08 搬家）**：https://mck-workout-log.vercel.app/ （Vercel 專案名 `workout-log`，id `prj_MQWlB9pFUoiolJWULC6tPveVY97D`，team「Wayne's projects」`team_l3XJsrrrnbUIOSJd5L2RlP9v`；`mck-workout-log.vercel.app` 是另外加上的網域，原本的 `workout-log-kappa.vercel.app` 也能開。連 GitHub repo，push 到 main 自動部署；`.vercelignore` 排除 apps-script 與 md。Vercel 帳號要連著 GitHub 登入方式＋GitHub 上的 Vercel App 要能存取這個 repo，否則 API 回 repo_not_found／401）
 - **舊網址** https://mckkkjese.github.io/workout-log/ 仍由 GitHub Pages 部署同一份程式，但只用來顯示搬家說明（`movedBox()`，`NEW_HOME`）；按複製／打開新網址時會把舊網址的推播代碼設成停用。換網址等於換 origin：localStorage、Cookie、推播代碼、主畫面圖示都不會跟過去，資料靠 `DEFAULT_API_URL` 直接連試算表（後端沒設 API_TOKEN）
 - **前端本機檔案**：`index.html`、`version.json`、`manifest.json`、`apple-touch-icon.png`（iOS `🏋🏻` Emoji＋奶茶色漸層 `#ECDFCC`→`#D0B38F`，emoji 佔 58% 寬；v2.3.4 起。產生方式：用 macOS AppKit（swift）把 emoji 畫成 PNG——PIL 沒有 raqm 時膚色修飾字元不會合併——再用 PIL 疊到漸層上）、`icon-192.png`、`icon-512.png`
 - **後端檔案**：`apps-script/Code.gs`＋`apps-script/Notify.gs`＋`apps-script/appsscript.json`（Code.gs 曾同步部署到 Apps Script「重訓儀表板」專案，版本 5；執行身分：**我**、誰可以存取：**所有人**）
@@ -73,7 +73,7 @@
 - **後端** `apps-script/Notify.gs`（和 Code.gs 放同一個 Apps Script 專案；`APP_URL` 指向 Vercel 新網址）＋ `apps-script/appsscript.json`（必須有 `firebase.messaging`、`script.scriptapp`、`script.external_request`、`spreadsheets` 權限）。用 `ScriptApp.getOAuthToken()`＋`x-goog-user-project` 呼叫 FCM HTTP v1，**不用服務帳戶金鑰**
   - API 動作：`saveNotify`（推播代碼＋設定）、`testNotify`、`sessionPing`（ev=start/hide/end，網頁用 `sendBeacon` 送）；`saveWorkout` 會清掉進行中狀態；`getData` 多回 `notify` 設定
   - 試算表新分頁：`通知`（代碼、裝置、更新時間、狀態：使用中／停用／失效）、`通知紀錄`（每則發送結果）。設定與狀態存指令碼屬性：`notifyCfg`、`sess`、`sent`、`dayCount`、`tickState`、`lastVer`
-  - `installTriggers()` 手動執行一次 → 每 15 分鐘 `notifyTick()`：A2、安靜時段 22–07、暫停、G1 新版（每小時看 version.json）、早上／傍晚時段（錯過 3 小時內補發，一個時段只發優先順序最高的一則，一天最多 `max`=2 則）。`debugPreview()` 可在編輯器看今天會發什麼。**授權注意**：第一次授權時 Google 沒列出 firebase.messaging，FCM 回 403「insufficient authentication scopes」；在編輯器執行 `debugScopes()`（內含 `ScriptApp.requireScopes`）才會跳出補授權。部署後若改了權限要再「建立新版本」（目前部署版本 7）。發送結果看試算表「通知紀錄」
+  - `installTriggers()` 手動執行一次 → 每 15 分鐘 `notifyTick()`：A2、安靜時段 22–07、暫停、G1 新版（每小時看 version.json）、早上／傍晚時段（錯過 3 小時內補發，一個時段只發優先順序最高的一則，一天最多 `max`=2 則）。`debugPreview()` 可在編輯器看今天會發什麼。**授權注意**：第一次授權時 Google 沒列出 firebase.messaging，FCM 回 403「insufficient authentication scopes」；在編輯器執行 `debugScopes()`（內含 `ScriptApp.requireScopes`）才會跳出補授權。部署後若改了權限要再「建立新版本」（目前部署版本 8，2026-12-08 改 APP_URL 後）。發送結果看試算表「通知紀錄」
   - 第一批類別：A1 滑出 App（15 分鐘一則）、A2 超過 2 小時沒存、A3 隔天沒存、B1 早上缺什麼、B2 傍晚還沒練、B3 本週達標、B4 很多天沒練、C1 週一連續達標、C2 連續突破、D1 某日太久沒練、E1 月結算（月中才開始記錄只算之後的天數）、G1 新版本
 - **自訂提醒（v2.4.1）**：設定裡 `custom: [{id, time, days:[1..7](1=週一), text, skip, on}]`，`runCustom_()` 在 `notifyTick` 裡跑，時間到後 1 小時內發、一天一次（記在 `tickState.cu`），不受安靜時段與每天上限限制、暫停時不發；`skip` 預設 1＝今天練過或訓練進行中就不發。安靜時段 `quietFrom/quietTo` 也可在網頁改。排程觸發器跑的是編輯器裡存檔的程式，只改 Notify.gs 排程邏輯不用建立新版本
 - **前端**：「其他 → 雜項」最上面的通知卡（`ntfCard()`）；iPhone 必須從主畫面打開才顯示開啟按鈕；`requestPermission()` 要在點擊當下呼叫。Firebase SDK（compat `10.14.1`）只在開啟／每 3 天更新代碼時才動態載入。本機 `gym_notify` 存 token 與設定
