@@ -26,9 +26,10 @@
 - 預設值：重量帶「上次同一動作」填的數字，第一次帶菜單重量；次數推日/拉日 8 下、腿日 10 下；沒做的動作留空
 - App 更新後手機要 ☰ → Sync，再完全關掉重開，不然會跑快取的舊版
 
-### 3. Google Apps Script 後端 API + GitHub Pages 獨立前端「重訓紀錄」（目前主力網頁）
+### 3. Google Apps Script 後端 API + Vercel 獨立前端「重訓紀錄」（目前主力網頁）
 - **GitHub Repo**：https://github.com/MCkkkjese/workout-log （本機已初始化 `.git`，可用 Sourcetree 或 `git push` 管理）
-- **GitHub Pages 線上網址**：https://mckkkjese.github.io/workout-log/
+- **線上網址（v2.5.0 起，2026-12-08 搬家）**：https://mck-workout-log.vercel.app/ （Vercel 專案 `mck-workout-log`，team「Wayne's projects」，連 GitHub repo，push 到 main 自動部署；`.vercelignore` 排除 apps-script 與 md）
+- **舊網址** https://mckkkjese.github.io/workout-log/ 仍由 GitHub Pages 部署同一份程式，但只用來顯示搬家說明（`movedBox()`，`NEW_HOME`）；按複製／打開新網址時會把舊網址的推播代碼設成停用。換網址等於換 origin：localStorage、Cookie、推播代碼、主畫面圖示都不會跟過去，資料靠 `DEFAULT_API_URL` 直接連試算表（後端沒設 API_TOKEN）
 - **前端本機檔案**：`index.html`、`version.json`、`manifest.json`、`apple-touch-icon.png`（iOS `🏋🏻` Emoji＋奶茶色漸層 `#ECDFCC`→`#D0B38F`，emoji 佔 58% 寬；v2.3.4 起。產生方式：用 macOS AppKit（swift）把 emoji 畫成 PNG——PIL 沒有 raqm 時膚色修飾字元不會合併——再用 PIL 疊到漸層上）、`icon-192.png`、`icon-512.png`
 - **後端檔案**：`apps-script/Code.gs`＋`apps-script/Notify.gs`＋`apps-script/appsscript.json`（Code.gs 曾同步部署到 Apps Script「重訓儀表板」專案，版本 5；執行身分：**我**、誰可以存取：**所有人**）
   - `/exec` 網址：`https://script.google.com/macros/s/AKfycbzI24qk2i3BUXBsDqUchV4JmmpU-NgGskHZTKzd26LEIkjIqXaYTD3EysZtcoC7bZFu/exec`
@@ -65,11 +66,11 @@
   - **突破**：第 3 組「正式｜突破」切換，預設正式；正式時突破重量不存（空白）。切到突破時若突破 ≤ 正式會自動帶正式 +2.5。**統計上「有突破」（v2.2.1 起，使用者指定）＝這次這個動作最重的一組（正式或突破取大，不算熱身，`sessMax()`）比「上次做同一個動作」最重的一組還重**，第一次做的動作不算。在 `derive()` 由舊到新算出 `M.brk[紀錄ID|動作]`、`M.breaks`（含比上次多幾 kg）、`M.lastMax`；`isBreak(r, ex)` 查 `M.brk`。突破開關只決定突破重量存不存（修改舊紀錄時用 `bFilled()` 判斷開關初始狀態）
   - **熱身預設**：上次熱身重量 → 菜單熱身重量（要比正式輕）→ 正式的一半（四捨五入到 0.5）
   - **腹肌 · 羅馬椅抬腿**：每個訓練日表單最後一張卡，「今天有做」＋每組次數＋組數（預設帶上次，第一次 12 下 × 3 組）
-- **版本紀錄（11/17 之後）**：v2.1.2 身體狀況選擇器改用線條心電圖 SVG；v2.1.3 iOS 禁止雙指與連點放大；v2.2.0（11/30）開始健身草稿、待上傳佇列、突破開關、腹肌、熱身預設修正、0.5 kg 步進、大提示、首頁突破與最大重量、cache-first service worker＋新版提示、lite 儲存；v2.2.1 突破紀錄卡移到首頁主卡正下方，突破改成「比上次同動作更重就算」、更新提示列出新功能；v2.2.2 紀錄列表一律新到舊（同一天越晚存的越上面，`newestFirst()`），日期統一成 yyyy-mm-dd（`normD()`）；v2.2.3 修正更新後仍是舊版、提示一直跳（快取改名 `gym-shell-v2` 讓舊快取作廢）；v2.3.0 導覽列中間改成 ▶ 開始健身＋計時器，取代 ＋ 與首頁開始按鈕；v2.3.1 動作卡改成四列一組一列＋右側 ✓；v2.3.2 訓練頁改成全螢幕獨立頁面（固定標題列與底部完成鈕）；v2.3.3 ▶ 置中；v2.3.4 桌面圖示改奶茶色背景（`apple-touch-icon.png?v=2` 避免 iOS 用舊圖）；v2.4.0 推播通知（Firebase Cloud Messaging＋Apps Script 排程）；v2.4.1 自訂提醒＋安靜時段可改
+- **版本紀錄（11/17 之後）**：v2.1.2 身體狀況選擇器改用線條心電圖 SVG；v2.1.3 iOS 禁止雙指與連點放大；v2.2.0（11/30）開始健身草稿、待上傳佇列、突破開關、腹肌、熱身預設修正、0.5 kg 步進、大提示、首頁突破與最大重量、cache-first service worker＋新版提示、lite 儲存；v2.2.1 突破紀錄卡移到首頁主卡正下方，突破改成「比上次同動作更重就算」、更新提示列出新功能；v2.2.2 紀錄列表一律新到舊（同一天越晚存的越上面，`newestFirst()`），日期統一成 yyyy-mm-dd（`normD()`）；v2.2.3 修正更新後仍是舊版、提示一直跳（快取改名 `gym-shell-v2` 讓舊快取作廢）；v2.3.0 導覽列中間改成 ▶ 開始健身＋計時器，取代 ＋ 與首頁開始按鈕；v2.3.1 動作卡改成四列一組一列＋右側 ✓；v2.3.2 訓練頁改成全螢幕獨立頁面（固定標題列與底部完成鈕）；v2.3.3 ▶ 置中；v2.3.4 桌面圖示改奶茶色背景（`apple-touch-icon.png?v=2` 避免 iOS 用舊圖）；v2.4.0 推播通知（Firebase Cloud Messaging＋Apps Script 排程）；v2.4.1 自訂提醒＋安靜時段可改；v2.5.0 網站搬到 Vercel，舊網址顯示搬家說明
 
 ## 推播通知（v2.4.0 起，詳見 `通知計畫書.md`）
 - **Firebase 專案** `workout-log`（ID `workout-log-87fe7`，Spark 免費；只用 Cloud Messaging，資料庫仍是試算表）。網頁設定 `FB_CFG` 與 Web Push 公鑰 `VAPID_KEY` 寫在 `index.html`（公開值）
-- **後端** `apps-script/Notify.gs`（和 Code.gs 放同一個 Apps Script 專案）＋ `apps-script/appsscript.json`（必須有 `firebase.messaging`、`script.scriptapp`、`script.external_request`、`spreadsheets` 權限）。用 `ScriptApp.getOAuthToken()`＋`x-goog-user-project` 呼叫 FCM HTTP v1，**不用服務帳戶金鑰**
+- **後端** `apps-script/Notify.gs`（和 Code.gs 放同一個 Apps Script 專案；`APP_URL` 指向 Vercel 新網址）＋ `apps-script/appsscript.json`（必須有 `firebase.messaging`、`script.scriptapp`、`script.external_request`、`spreadsheets` 權限）。用 `ScriptApp.getOAuthToken()`＋`x-goog-user-project` 呼叫 FCM HTTP v1，**不用服務帳戶金鑰**
   - API 動作：`saveNotify`（推播代碼＋設定）、`testNotify`、`sessionPing`（ev=start/hide/end，網頁用 `sendBeacon` 送）；`saveWorkout` 會清掉進行中狀態；`getData` 多回 `notify` 設定
   - 試算表新分頁：`通知`（代碼、裝置、更新時間、狀態：使用中／停用／失效）、`通知紀錄`（每則發送結果）。設定與狀態存指令碼屬性：`notifyCfg`、`sess`、`sent`、`dayCount`、`tickState`、`lastVer`
   - `installTriggers()` 手動執行一次 → 每 15 分鐘 `notifyTick()`：A2、安靜時段 22–07、暫停、G1 新版（每小時看 version.json）、早上／傍晚時段（錯過 3 小時內補發，一個時段只發優先順序最高的一則，一天最多 `max`=2 則）。`debugPreview()` 可在編輯器看今天會發什麼。**授權注意**：第一次授權時 Google 沒列出 firebase.messaging，FCM 回 403「insufficient authentication scopes」；在編輯器執行 `debugScopes()`（內含 `ScriptApp.requireScopes`）才會跳出補授權。部署後若改了權限要再「建立新版本」（目前部署版本 7）。發送結果看試算表「通知紀錄」
@@ -92,4 +93,4 @@
 
 ## 本機同步狀態
 - 本機測試：`.claude/launch.json` 的 `workout-log`（python http.server 8771）。測試時把 localStorage `gym_api_url` 設成假網址，才不會寫進真的試算表
-- 前端 `index.html` 與後端 `apps-script/Code.gs` 皆已在本機追蹤並納入 Git；修改前端後直接 `git push` 即自動更新 GitHub Pages，修改 `apps-script/Code.gs` 後需到 Apps Script 專案「重訓儀表板」同步貼上並「管理部署作業 → 建立新版本」。
+- 前端 `index.html` 與後端 `apps-script/Code.gs` 皆已在本機追蹤並納入 Git；修改前端後直接 `git push` 即自動更新 Vercel（以及舊的 GitHub Pages），修改 `apps-script/Code.gs` 後需到 Apps Script 專案「重訓儀表板」同步貼上並「管理部署作業 → 建立新版本」。

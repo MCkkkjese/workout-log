@@ -4,7 +4,7 @@
 // 第一次使用：appsscript.json 要加 firebase.messaging 權限，然後手動執行一次 installTriggers()。
 
 var FCM_PROJECT = 'workout-log-87fe7';
-var APP_URL = 'https://mckkkjese.github.io/workout-log/';
+var APP_URL = 'https://mck-workout-log.vercel.app/';  // 2026-12-08 從 GitHub Pages 搬到 Vercel
 var TOKEN_SHEET = '通知';
 var LOG_SHEET = '通知紀錄';
 
