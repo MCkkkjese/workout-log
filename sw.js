@@ -61,30 +61,3 @@ self.addEventListener('fetch', function (e) {
     })
   );
 });
-
-// ---------- 推播通知（v2.4）----------
-// Firebase 送來的推播自己顯示（不載入 Firebase SDK，也確保每則都一定會跳出來——iPhone 規定收到推播一定要顯示）
-self.addEventListener('push', function (e) {
-  var p = {};
-  try { p = e.data ? e.data.json() : {}; } catch (x) { p = { notification: { body: e.data ? e.data.text() : '' } }; }
-  var n = p.notification || {}, d = p.data || {};
-  var link = d.link || (p.fcmOptions && p.fcmOptions.link) || './';
-  e.waitUntil(self.registration.showNotification(n.title || d.title || '重訓紀錄', {
-    body: n.body || d.body || '',
-    icon: n.icon || 'icon-192.png',
-    tag: n.tag || d.tag || 'gym',
-    data: { link: link, go: d.go || '' }
-  }));
-});
-// 點通知：App 開著就切回去並跳到對應頁面，沒開就打開
-self.addEventListener('notificationclick', function (e) {
-  e.notification.close();
-  var info = e.notification.data || {}, link = info.link || './';
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      if ('focus' in c) { c.postMessage({ go: info.go || '' }); return c.focus(); }
-    }
-    return self.clients.openWindow(link);
-  }));
-});
