@@ -1,11 +1,11 @@
-// ===================== 推播通知（v2.4 起）=====================
-// 分工：這個檔案決定「什麼時候、發什麼」，Firebase Cloud Messaging 負責送到 iPhone。
-// 用你自己的登入身分呼叫 Firebase（ScriptApp.getOAuthToken），不需要金鑰檔。
-// 第一次使用：appsscript.json 要加 firebase.messaging 權限，然後手動執行一次 installTriggers()。
+// ===================== 推播通知（v2.4 起；v3.0 改成每個帳號分開）=====================
+// 分工：這個檔案決定「什麼時候、發什麼」，Firebase Cloud Messaging 負責送到手機。
+// v3.0 起資料在 Firestore：users/{uid}（notify 設定）、users/{uid}/workouts、users/{uid}/tokens（推播代碼）。
+// 用你自己的登入身分呼叫 Firebase（ScriptApp.getOAuthToken），不需要金鑰檔；要有 datastore 與 firebase.messaging 權限。
+// 第一次使用：手動執行一次 installTriggers()；權限不足時執行 debugScopes()。
 
 var FCM_PROJECT = 'workout-log-87fe7';
 var APP_URL = 'https://mck-workout-log.vercel.app/';  // 2026-12-08 從 GitHub Pages 搬到 Vercel
-var TOKEN_SHEET = '通知';
 var LOG_SHEET = '通知紀錄';
 
 // 通知類別（代號對照 通知計畫書.md）
@@ -20,61 +20,93 @@ var NOTIFY_DEFAULT = {
 };
 
 /* ---------- 設定與狀態（存在指令碼屬性） ---------- */
+// 每個帳號的狀態分開存：sess（訓練進行中）、sent、dayCount、tickState 後面加上 _uid
+var CU = '', CU_CFG = null;   // 目前處理中的帳號與它的通知設定
+var PER_USER = { sess: 1, sent: 1, dayCount: 1, tickState: 1 };
 function props_() { return PropertiesService.getScriptProperties(); }
-function getJ_(k, def) { var s = props_().getProperty(k); if (!s) return def; try { return JSON.parse(s); } catch (e) { return def; } }
-function setJ_(k, v) { props_().setProperty(k, JSON.stringify(v)); }
-function notifyCfg_() {
-  var c = getJ_('notifyCfg', {}), o = JSON.parse(JSON.stringify(NOTIFY_DEFAULT)), k;
+function pk_(k) { return PER_USER[k] ? k + '_' + CU : k; }
+function getJ_(k, def) { var s = props_().getProperty(pk_(k)); if (!s) return def; try { return JSON.parse(s); } catch (e) { return def; } }
+function setJ_(k, v) { props_().setProperty(pk_(k), JSON.stringify(v)); }
+function delJ_(k) { props_().deleteProperty(pk_(k)); }
+function useUser_(uid, notify) { CU = uid; CU_CFG = notify || null; }
+function notifyCfg_() { return mergeCfg_(CU_CFG || {}); }
+// 舊版（試算表時代）存在指令碼屬性的設定，匯入時一起帶過去
+function legacyNotifyCfg_() { var s = props_().getProperty('notifyCfg'); return s ? mergeCfg_(JSON.parse(s)) : null; }
+function mergeCfg_(c) {
+  var o = JSON.parse(JSON.stringify(NOTIFY_DEFAULT)), k;
   for (k in c) if (k !== 't' && c.hasOwnProperty(k)) o[k] = c[k];
   if (c.t) for (k in c.t) if (c.t.hasOwnProperty(k)) o.t[k] = c.t[k] ? 1 : 0;
   return o;
 }
 
-/* ---------- 手機推播代碼（「通知」分頁） ---------- */
-function tokenSheet_() {
-  var ss = SpreadsheetApp.openById(SSID), sh = ss.getSheetByName(TOKEN_SHEET);
-  if (!sh) { sh = ss.insertSheet(TOKEN_SHEET); sh.appendRow(['代碼', '裝置', '更新時間', '狀態']); }
-  return sh;
+/* ---------- Firestore（REST，用你自己的身分讀寫，不受網頁的安全規則限制） ---------- */
+var FS_BASE = 'https://firestore.googleapis.com/v1/projects/' + FCM_PROJECT + '/databases/(default)/documents/';
+function fsReq_(method, path, body) {
+  var opt = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  if (body) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(body); }
+  var res = UrlFetchApp.fetch(FS_BASE + path, opt), code = res.getResponseCode();
+  if (code === 404) return null;
+  if (code !== 200) throw new Error('Firestore ' + code + '：' + res.getContentText().slice(0, 200));
+  return JSON.parse(res.getContentText());
 }
+function fromFs_(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromFs_);
+  if ('mapValue' in v) return fieldsObj_(v.mapValue.fields || {});
+  return null;
+}
+function fieldsObj_(f) { var o = {}; for (var k in f) if (f.hasOwnProperty(k)) o[k] = fromFs_(f[k]); return o; }
+function toFs_(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFs_) } };
+  if (typeof v === 'object') { var f = {}; for (var k in v) if (v.hasOwnProperty(k)) f[k] = toFs_(v[k]); return { mapValue: { fields: f } }; }
+  return { stringValue: String(v) };
+}
+function docId_(name) { return name.split('/').pop(); }
+// 列出一個集合的全部文件 → [{id, data}]
+function fsList_(path) {
+  var out = [], tok = '';
+  do {
+    var j = fsReq_('get', path + '?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
+    if (!j) break;
+    (j.documents || []).forEach(function (d) { out.push({ id: docId_(d.name), data: fieldsObj_(d.fields || {}) }); });
+    tok = j.nextPageToken || '';
+  } while (tok);
+  return out;
+}
+function fsGet_(path) { var d = fsReq_('get', path); return d ? fieldsObj_(d.fields || {}) : null; }
+// 只改給的欄位
+function fsMerge_(path, obj) {
+  var q = Object.keys(obj).map(function (k) { return 'updateMask.fieldPaths=' + encodeURIComponent(k); }).join('&');
+  var f = {}; for (var k in obj) if (obj.hasOwnProperty(k)) f[k] = toFs_(obj[k]);
+  return fsReq_('patch', path + '?' + q, { fields: f });
+}
+
+/* ---------- 手機推播代碼（users/{uid}/tokens） ---------- */
 function activeTokens_() {
-  var sh = tokenSheet_();
-  if (sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
-    .filter(function (r) { return r[0] && r[3] !== '停用' && r[3] !== '失效'; })
-    .map(function (r) { return String(r[0]); });
+  return fsList_('users/' + CU + '/tokens').filter(function (t) { return t.data.token && t.data.state === '使用中'; })
+    .map(function (t) { return { id: t.id, token: String(t.data.token) }; });
 }
-function setTokenState_(token, state) {
-  var sh = tokenSheet_(), r = findRowOrNull_(sh, token);
-  if (r) sh.getRange(r, 3, 1, 2).setValues([[nowStr_(), state]]);
-}
+function setTokenState_(id, state) { try { fsMerge_('users/' + CU + '/tokens/' + id, { state: state, updated: Date.now() }); } catch (e) {} }
 function nowStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
 
 /* ---------- API：網頁呼叫的動作 ---------- */
-// payload: {token, device, cfg, off}
-function saveNotify(p) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    if (p.cfg) {
-      var cur = getJ_('notifyCfg', {}), k;
-      for (k in p.cfg) if (p.cfg.hasOwnProperty(k)) cur[k] = p.cfg[k];
-      setJ_('notifyCfg', cur);
-    }
-    if (p.token) {
-      var sh = tokenSheet_(), r = findRowOrNull_(sh, p.token);
-      var row = [p.token, String(p.device || '').slice(0, 80), nowStr_(), p.off ? '停用' : '使用中'];
-      if (r) sh.getRange(r, 1, 1, 4).setValues([row]); else sh.appendRow(row);
-    }
-  } finally { lock.releaseLock(); }
-  return { notify: notifyCfg_() };
-}
 function testNotify(p) {
-  var n = push_('測試通知 ✓', '收到這則就代表通知設定成功了', { tag: 'test', cat: 'test', token: p && p.token });
+  var n = push_('測試通知 ✓', '收到這則就代表通知設定成功了', { tag: 'test', cat: 'test', only: p && p.token });
   if (!n) throw new Error('沒有送出去：找不到可用的手機，請重新「開啟通知」');
   return { sent: n };
 }
 // 訓練進行中的信號：ev = start（開始）/ hide（滑出 App）/ end（存好或放棄）
 function sessionPing(p) {
-  if (p.ev === 'end') { props_().deleteProperty('sess'); return { ok: true }; }
+  if (p.ev === 'end') { delJ_('sess'); return { ok: true }; }
   var s = getJ_('sess', null);
   if (!s || s.startedAt !== p.startedAt) s = { startedAt: p.startedAt, lastPush: 0, a2: false };
   s.day = p.day; s.date = p.date; s.done = p.done || 0; s.total = p.total || 0;
@@ -94,13 +126,14 @@ function dur_(min) { return min < 60 ? min + ' 分鐘' : Math.floor(min / 60) + 
 // opts: {tag, go, cat, ttl, token}；回傳成功送到幾支手機
 function push_(title, body, opts) {
   opts = opts || {};
-  var tokens = opts.token ? [opts.token] : activeTokens_();
+  var tokens = activeTokens_();
+  if (opts.only) tokens = tokens.filter(function (t) { return t.token === opts.only; });
   var link = APP_URL + (opts.go ? '?go=' + opts.go : '');
   var ok = 0, result = [];
-  tokens.forEach(function (tok) {
+  tokens.forEach(function (tk) {
     var msg = {
       message: {
-        token: tok,
+        token: tk.token,
         webpush: {
           headers: { TTL: String(opts.ttl || 4 * 3600), Urgency: 'high' },
           notification: { title: title, body: body, icon: APP_URL + 'icon-192.png', tag: opts.tag || 'gym' },
@@ -119,7 +152,7 @@ function push_(title, body, opts) {
     else {
       result.push(code + ' ' + txt.slice(0, 200));
       // 手機把 App 刪掉或關掉通知：代碼失效，之後不再送
-      if (code === 404 || /UNREGISTERED|registration-token-not-registered/.test(txt)) setTokenState_(tok, '失效');
+      if (code === 404 || /UNREGISTERED|registration-token-not-registered/.test(txt)) setTokenState_(tk.id, '失效');
     }
   });
   logNotify_(opts.cat || '', title, body, tokens.length ? result.join(' | ') : '沒有手機');
@@ -129,7 +162,7 @@ function logNotify_(cat, title, body, res) {
   try {
     var ss = SpreadsheetApp.openById(SSID), sh = ss.getSheetByName(LOG_SHEET);
     if (!sh) { sh = ss.insertSheet(LOG_SHEET); sh.appendRow(['時間', '類別', '標題', '內容', '結果']); }
-    sh.appendRow([nowStr_(), cat, title, body, res]);
+    sh.appendRow([nowStr_(), cat + ' · ' + String(CU).slice(0, 6), title, body, res]);
     if (sh.getLastRow() > 600) sh.deleteRows(2, 100); // 只留最近幾百筆
   } catch (e) {}
 }
@@ -146,7 +179,31 @@ function inQuiet_(cfg, m) {
   if (a === b) return false;
   return a < b ? (m >= a && m < b) : (m >= a || m < b);
 }
+// 每 15 分鐘：先看有沒有新版本，再一個一個帳號檢查
 function notifyTick() {
+  var ver = latestVer_();
+  fsList_('users').forEach(function (u) {
+    var n = u.data.notify;
+    if (!n || n.on === false) return;
+    try { useUser_(u.id, n); tickUser_(ver); } catch (e) { logNotify_('ERR', '排程失敗', String(e && e.message || e), ''); }
+  });
+}
+// 每小時抓一次 version.json
+function latestVer_() {
+  var g = JSON.parse(props_().getProperty('verInfo') || '{}');
+  if (!g.at || Date.now() - g.at > 3600000) {
+    try {
+      var res = UrlFetchApp.fetch(APP_URL + 'version.json?_t=' + Date.now(), { muteHttpExceptions: true });
+      if (res.getResponseCode() === 200) {
+        var info = JSON.parse(res.getContentText());
+        g = { at: Date.now(), v: info.v, notes: (info.log && info.log[0] && info.log[0].v === info.v) ? info.log[0].notes : [] };
+      } else g.at = Date.now();
+    } catch (e) { g.at = Date.now(); }
+    props_().setProperty('verInfo', JSON.stringify(g));
+  }
+  return g;
+}
+function tickUser_(ver) {
   var cfg = notifyCfg_();
   if (!cfg.on) return;
   var now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
@@ -155,7 +212,7 @@ function notifyTick() {
 
   // A2：訓練超過 2 小時還沒按完成（練到半夜也要提醒，所以不受安靜時段限制）
   var s = getJ_('sess', null);
-  if (s && s.date && Date.now() - toDate_(s.date).getTime() > 4 * 86400000) { props_().deleteProperty('sess'); s = null; } // 太舊的就不管了
+  if (s && s.date && Date.now() - toDate_(s.date).getTime() > 4 * 86400000) { delJ_('sess'); s = null; } // 太舊的就不管了
   if (s && cfg.t.A2 && !s.a2 && s.date === today && Date.now() - Number(s.startedAt) >= 2 * 3600000) {
     push_(s.day + '還沒按完成', '已經開始超過 2 小時，練完記得按「完成訓練，儲存」', { tag: 'session', go: 'resume', cat: 'A2' });
     s.a2 = true; setJ_('sess', s);
@@ -167,10 +224,11 @@ function notifyTick() {
 
   if (inQuiet_(cfg, m) || paused) return;
 
-  // G1：有新版本（每小時看一次 version.json）
-  if (cfg.t.G1 && (!st.verAt || Date.now() - st.verAt > 3600000)) {
-    st.verAt = Date.now(); setJ_('tickState', st);
-    checkVersion_();
+  // G1：有新版本（第一次只記下目前版本，不發）
+  if (ver && ver.v && st.ver !== ver.v) {
+    var first = !st.ver;
+    st.ver = ver.v; setJ_('tickState', st);
+    if (!first && cfg.t.G1) push_('新版本 ' + ver.v, ((ver.notes || []).slice(0, 2).join('；') || '打開 App 就能更新'), { tag: 'version', cat: 'G1', ttl: 86400 });
   }
 
   // 早上、傍晚各一次；錯過時間 3 小時內還會補發
@@ -200,18 +258,6 @@ function runCustom_(cfg, today, m, st) {
   Object.keys(st.cu).forEach(function (k) { if (!list.some(function (r) { return r && r.id === k; })) delete st.cu[k]; });
   setJ_('tickState', st);
 }
-function checkVersion_() {
-  try {
-    var res = UrlFetchApp.fetch(APP_URL + 'version.json?_t=' + Date.now(), { muteHttpExceptions: true });
-    if (res.getResponseCode() !== 200) return;
-    var info = JSON.parse(res.getContentText()), last = props_().getProperty('lastVer');
-    if (!last) { props_().setProperty('lastVer', info.v); return; } // 第一次只記下來
-    if (info.v === last) return;
-    var notes = (info.log && info.log[0] && info.log[0].v === info.v) ? info.log[0].notes : [];
-    if (push_('新版本 ' + info.v, (notes.slice(0, 2).join('；') || '打開 App 就能更新') , { tag: 'version', cat: 'G1', ttl: 86400 })) props_().setProperty('lastVer', info.v);
-  } catch (e) {}
-}
-
 /* ---------- 早上／傍晚要發哪一則 ---------- */
 function sentKey_(k) { return !!getJ_('sent', {})[k]; }
 function markSent_(k) {
@@ -235,9 +281,18 @@ function runSlot_(slot, cfg, today) {
   }
 }
 
-// 從試算表算出統計（和網頁 derive() 同樣的定義）
+// 讀這個帳號的訓練紀錄（Firestore），整理成和舊版 getData_() 一樣的格式
+function userData_() {
+  var u = fsGet_('users/' + CU) || {};
+  var raw = fsList_('users/' + CU + '/workouts').map(function (w) {
+    var d = w.data; return { id: w.id, day: d.day, d: String(d.d || ''), items: d.items || {}, t: Number(d.t) || 0 };
+  }).sort(function (a, b) { return a.t - b.t; });
+  return { today: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), target: Number(u.target) || 3,
+    days: (u.days && u.days.length) ? u.days : ['推日', '拉日', '腿日'], raw: raw };
+}
+// 算出統計（和網頁 derive() 同樣的定義）
 function stats_() {
-  var D = getData_(), today = D.today, T = toDate_(today), DAY = 86400000;
+  var D = userData_(), today = D.today, T = toDate_(today), DAY = 86400000;
   function f(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
   function addD(s, n) { return f(new Date(toDate_(s).getTime() + n * DAY)); }
   function has(v) { return v !== '' && v !== null && v !== undefined && !isNaN(v); }
@@ -355,13 +410,16 @@ function eveningCands_(cfg, today) {
 
 /* ---------- 手動測試用（在 Apps Script 編輯器直接執行） ---------- */
 function debugPreview() {
-  var cfg = notifyCfg_(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  Logger.log(JSON.stringify({ morning: morningCands_(cfg, today), evening: eveningCands_(cfg, today) }, null, 1));
+  var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  fsList_('users').forEach(function (u) {
+    useUser_(u.id, u.data.notify); var cfg = notifyCfg_();
+    Logger.log(u.id.slice(0, 6) + ' ' + JSON.stringify({ on: !!u.data.notify, morning: morningCands_(cfg, today), evening: eveningCands_(cfg, today) }, null, 1));
+  });
 }
 // 查目前授權到哪些權限；若缺「firebase.messaging」，執行這個會跳出授權畫面補上
 // （2026-12-01：第一次授權時 Google 沒有列出 Firebase 那一項，要靠 requireScopes 才會問）
 function debugScopes() {
-  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/firebase.messaging']);
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/firebase.messaging', 'https://www.googleapis.com/auth/datastore']);
   var t = ScriptApp.getOAuthToken();
   Logger.log(UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + t, { muteHttpExceptions: true }).getContentText());
 }

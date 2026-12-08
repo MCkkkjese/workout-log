@@ -6,6 +6,8 @@
 // v2（2026-12-01）：舊版會把「下載新版」的請求也用快取回應，導致永遠更新不了。
 // 換新名稱後，啟用時會刪掉舊快取，手機下次打開就會從網路拿到最新版。
 var CACHE = 'gym-shell-v2';
+// v3.0：Firebase 程式庫（固定版本號，內容不會變）另外存一份，沒網路也能打開
+var LIB = 'gym-lib-v1';
 var SHELL = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -23,7 +25,7 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== LIB; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -31,7 +33,17 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
+  if (url.origin === 'https://www.gstatic.com' && url.pathname.indexOf('/firebasejs/') === 0) {
+    e.respondWith(caches.open(LIB).then(function (c) {
+      return c.match(req).then(function (hit) {
+        return hit || fetch(req).then(function (res) { if (res && res.ok) c.put(req, res.clone()); return res; });
+      });
+    }));
+    return;
+  }
   if (url.origin !== self.location.origin) return;
+  // Google 登入用的頁面（vercel.json 轉給 Firebase）：不能用快取的 index.html 回應
+  if (url.pathname.indexOf('/__/') === 0) return;
   if (url.pathname.endsWith('version.json') || url.pathname.endsWith('sw.js')) return;
   // 頁面在「更新到新版」時用 no-store 下載：一定要走網路，不能回快取
   if (req.mode !== 'navigate' && (req.cache === 'no-store' || req.cache === 'reload')) return;

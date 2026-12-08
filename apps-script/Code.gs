@@ -4,9 +4,6 @@ var KEY = { '熱身': 'w', '正式': 'k', '突破': 'b', '次數': 'r' };
 // 腹肌（羅馬椅抬腿）欄位：名稱刻意不含底線，避免被當成動作欄位；附加在各訓練日表最右邊，不影響「訓練紀錄」公式
 var ABS_COLS = ['抬腿次數', '抬腿組數'];
 
-// 建議設定一組自己的密碼（與前端網頁設定的 Token 一致），避免網址外流被別人讀寫
-// 若暫時不想設密碼，可留空 ''
-var API_TOKEN = '';
 
 function jsonOut_(obj) {
   return ContentService
@@ -14,62 +11,60 @@ function jsonOut_(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function checkToken_(token) {
-  if (API_TOKEN && String(token || '') !== API_TOKEN) {
-    throw new Error('Token 驗證失敗，請檢查設定');
-  }
-}
+// v3.0 起資料存在 Firebase（每個 Google 帳號一份），這裡只負責：
+//   exportAll：把這份試算表的舊資料交給「試算表的主人」匯入
+//   testNotify／sessionPing：推播通知
+// 每個請求都要帶網頁登入後拿到的 idToken，這裡向 Google 確認是哪個帳號。
+var FB_API_KEY = 'AIzaSyDvTFDnQbqY66DZZIjre66PFYkj7H6W8iA'; // 網頁本來就公開的 Firebase 設定
 
 function doGet(e) {
-  var p = (e && e.parameter) ? e.parameter : {};
-  if (p.api === '1') {
-    try {
-      checkToken_(p.token);
-      return jsonOut_({ ok: true, data: getData_() });
-    } catch (err) {
-      return jsonOut_({ ok: false, error: err.message });
-    }
-  }
-  var t = HtmlService.createTemplateFromFile('index');
-  t.payload = JSON.stringify(getData_());
-  return t.evaluate()
-    .setTitle('重訓紀錄')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  // 不再公開任何資料
+  return ContentService.createTextOutput('重訓紀錄已搬到 ' + APP_URL);
 }
 
 function doPost(e) {
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
-    checkToken_(body.token);
-    var action = body.action;
-    var payload = body.payload || {};
-    LITE_ = !!body.lite && action !== 'getData' && action !== 'addExercise' && action !== 'updateExercise';
+    var action = body.action, payload = body.payload || {};
+    var me = verifyIdToken_(body.idToken);
+    useUser_(me.uid, null);
     var data;
-    if (action === 'getData') data = getData_();
-    else if (action === 'saveWorkout') { data = saveWorkout(payload); clearSess_(payload); }
-    else if (action === 'updateWorkout') data = updateWorkout(payload);
-    else if (action === 'deleteWorkout') data = deleteWorkout(payload);
-    else if (action === 'saveBody') data = saveBody(payload);
-    else if (action === 'updateBody') data = updateBody(payload);
-    else if (action === 'deleteBody') data = deleteBody(payload);
-    else if (action === 'addExercise') data = addExercise(payload);
-    else if (action === 'updateExercise') data = updateExercise(payload);
-    else if (action === 'saveNotify') data = saveNotify(payload);
+    if (action === 'exportAll') data = exportAll_(me);
     else if (action === 'testNotify') data = testNotify(payload);
-    else if (action === 'sessionPing') data = sessionPing(payload);
-    else throw new Error('未知的操作：' + action);
+    else if (action === 'sessionPing') { var u = fsGet_('users/' + me.uid) || {}; useUser_(me.uid, u.notify); data = sessionPing(payload); }
+    else throw new Error('這個版本不支援：' + action + '（請更新網頁）');
     return jsonOut_({ ok: true, data: data });
   } catch (err) {
     return jsonOut_({ ok: false, error: err.message });
   }
 }
 
-function getData() { return getData_(); }
-// 訓練存好了：清掉「訓練進行中」狀態，之後不會再提醒還沒存
-function clearSess_(p) {
-  try { var sp = PropertiesService.getScriptProperties(), s = JSON.parse(sp.getProperty('sess') || 'null'); if (s && (!s.date || s.date <= p.date)) sp.deleteProperty('sess'); } catch (e) {}
+// 向 Google 確認登入憑證，回傳 {uid, email, verified}；同一個憑證 10 分鐘內不重查
+function verifyIdToken_(tok) {
+  if (!tok) throw new Error('請先登入');
+  var key = 'id_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tok)).slice(0, 40);
+  var cache = CacheService.getScriptCache(), hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FB_API_KEY, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ idToken: tok })
+  });
+  var j = JSON.parse(res.getContentText() || '{}'), u = j.users && j.users[0];
+  if (res.getResponseCode() !== 200 || !u) throw new Error('登入已過期，請重新整理');
+  var me = { uid: u.localId, email: String(u.email || '').toLowerCase(), verified: !!u.emailVerified };
+  cache.put(key, JSON.stringify(me), 600);
+  return me;
 }
+
+// 只有試算表的主人（部署這個 Apps Script 的人）能拿到舊資料
+function exportAll_(me) {
+  var owner = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+  if (!owner || !me.verified || me.email !== owner) throw new Error('只有原本試算表的主人能匯入舊資料');
+  var d = getData_();
+  d.notify = legacyNotifyCfg_();
+  return d;
+}
+
+function getData() { return getData_(); }
 
 function fmt_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : String(v || ''); }
 
@@ -109,7 +104,7 @@ function getData_() {
     today: Utilities.formatDate(now, TZ, 'yyyy-MM-dd'),
     target: Number(cfg.getRange('B2').getValue()) || 3,
     days: days, menu: menu, raw: raw, body: body,
-    notify: (typeof notifyCfg_ === 'function') ? notifyCfg_() : null
+    notify: null
   };
 }
 

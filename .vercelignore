@@ -1,3 +1,7 @@
 apps-script/
 *.md
 .claude/
+firebase.json
+.firebaserc
+firestore.rules
+firestore.indexes.json
