@@ -5,6 +5,22 @@
 ## 最重要的原則
 **全部放在使用者自己的 Google 帳號，不要綁在 Claude 上。** 使用者明確說過：退訂 Claude 之後也要能用。新功能一律做在 Google Sheets / AppSheet / Apps Script，不要再做成 Claude Artifact。
 
+## 目前的系統（v3.0.0 起，2026-12-08）：Vercel 前端 + Firebase（全部在 Firebase，不用 Apps Script）
+- **網址**：https://mck-workout-log.vercel.app/ （Vercel 專案 `workout-log`，id `prj_MQWlB9pFUoiolJWULC6tPveVY97D`，team `team_l3XJsrrrnbUIOSJd5L2RlP9v`；push 到 main 自動部署）。舊網址 GitHub Pages 只顯示搬家說明
+- **Firebase 專案** `workout-log-87fe7`（Spark 免費方案，Firestore 在 `asia-east1`）
+  - **登入**：只用 Google 帳號，任何人都能註冊。主畫面 App（standalone）用 `signInWithRedirect`，其他用 popup。正式網址的 authDomain 設成自己的網域，`vercel.json` 把 `/__/auth/*`、`/__/firebase/*` 轉給 `workout-log-87fe7.firebaseapp.com`；OAuth 用戶端已加上 Vercel 網域的 JS 來源與 `/__/auth/handler` 重新導向。授權網域含 `localhost`
+  - **資料結構**：`users/{uid}`（name、email、createdAt、target、days、tutorialDone、importedAt）＋子集合 `menu`（ex、day、part、w、k、order）、`workouts`（day、d、items{動作:{w,k,b,r}}、abs、t＝排序用時間）、`body`（d、f、sleep、sore、note、st、t）
+  - **安全規則** `firestore.rules`：只能讀寫自己的 `users/{uid}/**`（用 Firebase MCP 或 `firebase deploy --only firestore:rules` 部署）
+  - 前端用 compat SDK `10.14.1`（gstatic，`sw.js` 存在 `gym-lib-v1` 快取），`enablePersistence` 離線可用；`apiFetch()` 名稱保留，內部走 `fsCall()`，寫入 15 秒沒回應就留在 `gym_outbox` 之後重送
+  - 換帳號會清掉手機裡的 `gym_cache`／`gym_draft`／`gym_outbox`（`gym_uid` 記上次的帳號）
+- **第一次登入**：沒有資料就建立預設菜單（`FALLBACK_DATA.menu`），然後跑使用教學（`openTour()`，可在「其他 → 雜項」重看；第 2 步選每週目標）
+- **使用者的資料**：2026-12-08 從試算表把 4 筆訓練、5 筆身體狀況用 Firebase MCP 直接寫進使用者的帳號（uid `SGu7e3YqoQVD6ND0IG8V3lwX8LW2`），菜單用預設菜單
+- **已拿掉**：推播通知（Firebase 定時程式要 Blaze 方案綁卡，使用者選擇不要）、Apps Script 後端（`apps-script/` 與 `通知計畫書.md` 已從 repo 刪除，看 git 歷史可找回）、進階 API 網址設定
+- **Apps Script「重訓儀表板」**：notifyTick 觸發條件已刪除；舊的網頁應用程式部署（版本 8）還在，沒封存
+- **Liquid Glass 外觀**：卡片、抽屜、提示都是半透明＋`backdrop-filter`，背景 `body::before` 有淡色漸層色塊；登入畫面 `#login`、教學 `#tour`
+
+以下是 v2.x（試算表時代）的紀錄，**資料已不再寫進試算表**，僅供參考：
+
 ## 目前在用的系統（三個部分，共用同一份試算表）
 
 ### 1. Google 試算表「重訓紀錄」（資料庫）
