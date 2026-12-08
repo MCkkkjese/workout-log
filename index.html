@@ -1678,8 +1678,10 @@ document.addEventListener('click',function(e){
     else prompt('複製這個網址',NEW_HOME);
   }
 });
-setTimeout(movedBox,600);
-setInterval(movedBox,20000);
+// 新網址真的打得開（圖示載得到）才顯示搬家說明
+var moveReady=false;
+if(location.hostname==='mckkkjese.github.io'){var mi=new Image();mi.onload=function(){moveReady=true;movedBox();};mi.src=NEW_HOME+'icon-192.png?_t='+Date.now();}
+setInterval(function(){if(moveReady)movedBox();},20000);
 
 /* ---------- 新版檢查：先用手機裡的版本秒開，畫面出來後才問要不要更新 ---------- */
 // 要和 sw.js 的 CACHE、SHELL 一致
