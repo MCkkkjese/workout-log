@@ -440,8 +440,8 @@ html[data-theme="dark"]{
 }
 body::before{content:"";position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(38vmax 38vmax at 12% 8%,var(--blob1),transparent 70%),
-    radial-gradient(42vmax 42vmax at 92% 22%,var(--blob2),transparent 70%),
+    radial-gradient(38vmax 38vmax at 8% 55%,var(--blob1),transparent 70%),
+    radial-gradient(42vmax 42vmax at 95% 40%,var(--blob2),transparent 70%),
     radial-gradient(40vmax 40vmax at 20% 78%,var(--blob3),transparent 70%),
     radial-gradient(48vmax 48vmax at 85% 95%,var(--blob4),transparent 70%),
     var(--bg);
@@ -453,10 +453,12 @@ html{background:var(--bg)}
 .card,.wc,.seg,.notice .nbox,.updbar,.moved{background:var(--card);border:1px solid var(--line);-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);box-shadow:var(--gl-sh)}
 .er,.exf,.fld{background:var(--card);border-color:var(--line);box-shadow:0 1px 0 rgba(255,255,255,.6) inset}
 html[data-theme="dark"] .er,html[data-theme="dark"] .exf,html[data-theme="dark"] .fld{box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
-.sheet{background:var(--glass-bg);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);border-top:1px solid var(--line)}
-.sheet.full{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-.sheet.full::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg);opacity:.86;-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px)}
-.fhead{background:var(--glass-bg);-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);border-bottom:1px solid var(--line)}
+.sheet{background:var(--bg);border-top:1px solid var(--line)}
+/* 記錄頁、抽屜是一般頁面：用原本實心的卡片與邊框，比較清楚 */
+.sheet{--line:#E4DBD0;--card:#F9F6F1;--card2:#EDE4D8;--bg2:#EAE1D5}
+html[data-theme="dark"] .sheet{--line:#2E3444;--card:#1E222D;--card2:#272C3A;--bg2:#1B1E27}
+.sheet.full{background:var(--bg)}
+.fhead{background:var(--bg);border-bottom:1px solid var(--line)}
 .fsave{background:none}
 .fsave::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glass-bg);-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);border-top:1px solid var(--line)}
 .toast{background:rgba(58,47,40,.78);color:#fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
@@ -465,6 +467,9 @@ html[data-theme="dark"] .toast{background:rgba(243,239,234,.86);color:#12141A}
 .banner{-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
 .misc-btn{background:var(--card);-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
 .glass{background:var(--glass-bg);border:1px solid var(--glass-bd);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);box-shadow:0 1px 0 var(--glass-in) inset,0 24px 60px var(--glass-sh)}
+
+/* 主畫面 App：狀態列底下放一條實心色塊，捲動的內容不會在上面糊成一片 */
+.topcap{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:45;pointer-events:none}
 
 /* 登入畫面 */
 html.locked,html.locked body{overflow:hidden}
@@ -523,6 +528,7 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 </style>
 </head>
 <body>
+<div class="topcap"></div>
 <div class="ptr" id="ptr">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
   <span id="ptrTxt">下拉重新整理</span>
@@ -547,8 +553,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.0.0';
-var APP_UPDATED = '2026-12-08 18:00';
+var APP_VERSION = 'v3.0.1';
+var APP_UPDATED = '2026-12-09 10:00';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
