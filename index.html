@@ -469,7 +469,10 @@ html[data-theme="dark"] .toast{background:rgba(243,239,234,.86);color:#12141A}
 .glass{background:var(--glass-bg);border:1px solid var(--glass-bd);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);box-shadow:0 1px 0 var(--glass-in) inset,0 24px 60px var(--glass-sh)}
 
 /* 主畫面 App：狀態列底下放一條實心色塊，捲動的內容不會在上面糊成一片 */
-.topcap{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:45;pointer-events:none}
+.topcap{display:none;position:fixed;top:0;left:0;right:0;z-index:45;pointer-events:none;
+  height:calc(env(safe-area-inset-top) + 28px);
+  background:linear-gradient(to bottom,var(--bg) 0,var(--bg) env(safe-area-inset-top),transparent 100%)}
+@media (display-mode:standalone){.topcap{display:block}}
 
 /* 登入畫面 */
 html.locked,html.locked body{overflow:hidden}
@@ -553,8 +556,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.0.1';
-var APP_UPDATED = '2026-12-09 10:00';
+var APP_VERSION = 'v3.0.2';
+var APP_UPDATED = '2026-12-09 10:30';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
