@@ -547,6 +547,10 @@ html.locked .bnav,html.locked .wrap{visibility:hidden}
 .tspot{position:fixed;box-shadow:0 0 0 200vmax rgba(0,0,0,.66);outline:2px solid var(--accent);outline-offset:0;pointer-events:none;transition:all .3s cubic-bezier(.2,.8,.2,1)}
 .tour.tsp .tbox{position:fixed;left:0;right:0;margin:0 auto;width:min(400px,calc(100vw - 32px));padding:22px 20px 16px;text-align:left}
 .tour.tsp .tbox h2{margin-top:4px}
+.tour.tsp .tbox{max-height:calc(100vh - 40px);overflow-y:auto}
+.tour .tbox{max-height:calc(100vh - 32px);overflow-y:auto}
+@media (max-height:640px){.tic{font-size:40px}.tbox h2{margin:8px 0 6px}.tbox{padding-top:26px}.tdemo{margin-top:10px}}
+.tour.tsp .tbox.tpin{box-shadow:0 -10px 40px rgba(0,0,0,.55)}
 .tstep{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.5px;margin-bottom:6px}
 .tbox .tbtns{margin-top:18px}
 .tdemo{margin-top:14px;display:grid;gap:6px}
@@ -608,8 +612,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.2.0';
-var APP_UPDATED = '2026-12-21 18:30';
+var APP_VERSION = 'v3.2.1';
+var APP_UPDATED = '2026-12-21 20:00';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
@@ -797,7 +801,7 @@ function showLogin(){
     '<div class="lgnote">每個帳號只看得到自己的紀錄。</div>'+
     '<div class="lgor"><span>或</span></div>'+
     '<button class="lgguest" data-guest>先用訪客身分試試</button>'+
-    '<div class="lgnote">訪客的紀錄只存在這支手機，之後可以再改用 Google 登入。</div></div>';
+    '<div class="lgnote">訪客的紀錄只存在這支手機；之後改用 Google 登入，可以把紀錄搬進帳號。</div></div>';
   el.classList.add('on');
 }
 /* ---------- 訪客：不用登入，資料只存在這支手機（localStorage gym_guest_db） ---------- */
@@ -983,7 +987,48 @@ function setProfile(patch){return whenMe().then(function(){
 // 登入、資料讀好之後：還沒看過使用教學就先看
 function afterLogin(){
   if(!D.prof||!ME)return;
+  if(!isGuest()&&guestToMove()){askMoveGuest();return;}
   if(!D.prof.tut)openTour();
+}
+
+/* 訪客的紀錄搬進 Google 帳號：登入後發現這支手機有訪客紀錄，就問要不要搬 */
+function guestToMove(){
+  var g=gLoad();if(!g||!ME||isGuest())return null;
+  if(!(g.raw.length||g.body.length))return null;
+  if(lsGet('gym_guest_skip_'+ME.uid))return null;
+  return g;
+}
+function askMoveGuest(){
+  var g=guestToMove();if(!g)return;
+  var el=$('tour');el.className='tour on';
+  el.innerHTML='<div class="tbox glass"><div class="tic">📦</div><h2>要把訪客紀錄搬過來嗎？</h2>'+
+    '<p>這支手機有之前用訪客記的 <b>'+g.raw.length+'</b> 筆訓練、<b>'+g.body.length+'</b> 筆身體狀況。搬進這個 Google 帳號之後，換手機登入也看得到。</p>'+
+    '<div class="tbtns" style="margin-top:20px"><button class="tprev" data-gskip>不用</button><button class="tnext" data-gmove>搬進來</button></div></div>';
+  document.documentElement.classList.add('noscroll');
+}
+function closeAsk(){var el=$('tour');el.className='tour';el.innerHTML='';document.documentElement.classList.remove('noscroll');}
+function skipMoveGuest(){lsSet('gym_guest_skip_'+ME.uid,'1');closeAsk();if(D.prof&&!D.prof.tut)openTour();}
+function moveGuest(btn){
+  var g=gLoad();if(!g)return closeAsk();
+  btn.disabled=true;btn.textContent='搬家中…';
+  var u=userRef(),ops=[],have={};
+  g.raw.forEach(function(r){ops.push([u.collection('workouts').doc(r.id),{day:r.day,d:r.d,items:r.items||{},abs:r.abs||null,t:r.t||Date.now()}]);});
+  g.body.forEach(function(b){ops.push([u.collection('body').doc(b.id),{d:b.d,f:Number(b.f)||0,sleep:b.sleep==null?'':String(b.sleep),sore:b.sore||'',note:b.note||'',st:b.st||'',t:b.t||Date.now()}]);});
+  // 訪客自己加的、或改過名字的動作，帳號裡沒有就補上（舊紀錄才對得起來）
+  D.menu.forEach(function(m){have[m.day+'|'+m.ex]=1;});
+  g.menu.forEach(function(m,i){if(!have[m.day+'|'+m.ex])ops.push([u.collection('menu').doc(),{ex:m.ex,day:m.day,part:m.part||'',w:Number(m.w)||0,k:Number(m.k)||0,order:Date.now()+i}]);});
+  // 新帳號沿用訪客設定的每週目標
+  if(D.prof&&D.prof.isNew&&g.target)ops.push([u,{target:g.target}]);
+  var chunks=[];for(var i=0;i<ops.length;i+=400)chunks.push(ops.slice(i,i+400));
+  chunks.reduce(function(p,c){return p.then(function(){var b=FB.db.batch();c.forEach(function(o){b.set(o[0],o[1],{merge:true});});return waitW(b.commit());});},Promise.resolve())
+  .then(function(){
+    // 留一份備份，訪客資料本身清掉，避免重複搬
+    lsSet('gym_guest_db_moved',JSON.stringify(g));lsDel(GDB);
+    closeAsk();
+    notice(true,'已搬進 Google 帳號',g.raw.length+' 筆訓練、'+g.body.length+' 筆身體狀況');
+    return refreshData(true);
+  }).then(function(){if(D.prof&&!D.prof.tut)setTimeout(openTour,1800);})
+  .catch(function(e){btn.disabled=false;btn.textContent='再試一次';toast('沒搬成功：'+e.message);});
 }
 
 /* 使用教學（點對點）：一步一步把畫面上真正的按鈕框起來說明 */
@@ -993,7 +1038,7 @@ function tourSteps(){
   var s=[
     {ic:'👋',t:'歡迎'+nm+'！',p:(g?'你現在是訪客模式，不用登入就能用。':'')+'花一分鐘，帶你看每個按鈕在哪裡、怎麼記錄。'},
     {ic:'🎯',t:'一週想練幾次？',p:'一週分推日、拉日、腿日。選好目標，首頁會幫你算這週還差幾次；之後在「其他 → 雜項」也能改。',goal:1},
-    {t:'本週進度',p:'首頁最上面這張：這週練了幾次、還剩幾天、推拉腿練到哪些，下面是這個月的出勤率。',tab:'home',sel:'.hero-main'},
+    {t:'本週進度',p:'這裡看這週練了幾次、還剩幾天、推拉腿練到哪些。往下滑還有本月出勤率、突破紀錄和訓練日記。',tab:'home',sel:'.hero-main .hero-top'},
     {t:'按這裡開始健身',p:'選今天練推、拉還是腿，就會開始計時並打開記錄頁。練到一半這顆會變成計時器，點了就回到記錄頁。',tab:'home',sel:'#bnav .nplus'},
     {ic:'✅',t:'怎麼記錄',p:'每個動作四列：熱身、正式 1、正式 2、第 3 組。用 − / ＋ 調重量（一次 0.5 kg），做完按右邊 ✓。重量會自動帶上次的，沒做的動作按「今天沒做」。',demo:1},
     {ic:'⭐',t:'突破與存檔',p:'狀況好時，第 3 組切到「突破」加重；這次最重的一組比上次同一個動作重，就算一次突破。練完按最下面「完成訓練，儲存」。'},
@@ -1001,12 +1046,13 @@ function tourSteps(){
     {t:'日記',p:'出勤日曆、每週長條圖、近 6 個月結算，還有下次建議練什麼。',tab:'home',sel:'#bnav [data-tab="goal"]'},
     {t:'設定你的動作',p:'先幫你放了一份推／拉／腿的預設菜單。按這裡新增動作；點下面任何一個動作，可以改名稱、部位和預設重量。',tab:'edit',eseg:'m',sel:'[data-addex]'},
     {t:'每週目標',p:'在「其他 → 雜項」隨時改一週要練幾次。下面還可以換配色：奶茶色、深色、橘黑。',tab:'edit',eseg:'misc',sel:'.goalpick'},
-    {ic:'💾',t:'資料會先存在手機',p:'記錄時每改一格都會立刻存在手機裡，App 被滑掉、手機重開、沒有網路，紀錄都不會不見。'+(g?'訪客的紀錄只存在這支手機；想換手機也看得到，到「其他 → 雜項」改用 Google 登入。':'有網路時會自動上傳到你的帳號，換手機登入一樣都在。')},
+    {ic:'💾',t:'資料會先存在手機',p:'記錄時每改一格都會立刻存在手機裡，App 被滑掉、手機重開、沒有網路，紀錄都不會不見。'+(g?'訪客的紀錄只存在這支手機；到「其他 → 雜項」改用 Google 登入，可以把紀錄搬進帳號，換手機也看得到。':'有網路時會自動上傳到你的帳號，換手機登入一樣都在。')},
     {t:'想再看一次教學',p:'隨時到「其他 → 雜項」按這裡，就能重看這份教學。',tab:'edit',eseg:'misc',sel:'[data-retour]'}
   ];
   if(isIOS()&&!ntfStandalone())s.push({ic:'📲',t:'加到主畫面',p:'用 Safari 按下面的「分享」→「加入主畫面」，就能像 App 一樣從桌面打開。'});
   return s;
 }
+function safeTop(){var d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';document.body.appendChild(d);var h=d.offsetHeight;d.remove();return h;}
 function openTour(){tourI=0;tourTarget=D.target||3;renderTour();}
 var TDEMO='<div class="tdemo">'+[['熱身','20',1],['正式 1','30',1],['正式 2','30',0]].map(function(r){
   return '<div class="tdr"><span>'+r[0]+'</span><i>−</i><b>'+r[1]+'</b><i>＋</i><em class="'+(r[2]?'on':'')+'">✓</em></div>';}).join('')+'</div>';
@@ -1027,13 +1073,19 @@ function renderTour(){
     el.innerHTML='<div class="tbox glass">'+box+'</div>';
   }else{
     // 目標不在畫面中間就先捲過去（導覽列上的按鈕本來就固定在畫面上）
-    var r=tg.getBoundingClientRect(),vh=window.innerHeight;
-    if(!tg.closest('#bnav')&&(r.top<70||r.bottom>vh-120)){window.scrollTo(0,window.scrollY+r.top-vh*0.28);r=tg.getBoundingClientRect();}
+    var vh=window.innerHeight,r=tg.getBoundingClientRect();
+    if(!tg.closest('#bnav')&&(r.top<70||r.bottom>vh-120)){window.scrollTo(0,window.scrollY+r.top-Math.min(vh*0.28,90));r=tg.getBoundingClientRect();}
     var pad=6,rad=parseFloat(getComputedStyle(tg).borderTopLeftRadius)||14;
-    var below=(r.top+r.bottom)/2<vh/2;
+    var st0=Math.max(r.top-pad,8),sb0=Math.min(r.bottom+pad,vh-8);
     el.className='tour on tsp';
-    el.innerHTML='<div class="tspot" style="left:'+(r.left-pad)+'px;top:'+(r.top-pad)+'px;width:'+(r.width+pad*2)+'px;height:'+(r.height+pad*2)+'px;border-radius:'+(rad+pad)+'px"></div>'+
-      '<div class="tbox glass" style="'+(below?'top:'+(r.bottom+pad+14):'bottom:'+(vh-r.top+pad+14))+'px">'+box+'</div>';
+    el.innerHTML='<div class="tspot" style="left:'+(r.left-pad)+'px;top:'+st0+'px;width:'+(r.width+pad*2)+'px;height:'+Math.max(sb0-st0,20)+'px;border-radius:'+(rad+pad)+'px"></div>'+
+      '<div class="tbox glass">'+box+'</div>';
+    var bx=el.querySelector('.tbox'),bh=bx.offsetHeight,gap=12,
+      topSafe=safeTop(),
+      spaceB=vh-sb0-gap-10,spaceA=st0-gap-10-topSafe;
+    if(bh<=spaceB)bx.style.top=(sb0+gap)+'px';
+    else if(bh<=spaceA)bx.style.bottom=(vh-st0+gap)+'px';
+    else{bx.style.bottom='calc(12px + env(safe-area-inset-bottom))';bx.classList.add('tpin');}
   }
   H.classList.add('noscroll');
 }
@@ -1465,7 +1517,7 @@ function acctCard(){
   var h='<div class="card"><h2>帳號</h2>';
   if(isGuest()){
     h+='<div class="acct"><div class="av">訪</div><div class="who"><b>訪客模式</b><span>紀錄只存在這支手機</span></div></div>'+
-      '<p class="gnote">換手機或清除 Safari 網站資料，訪客的紀錄就會不見。想長期保存，建議改用 Google 帳號登入。</p>';
+      '<p class="gnote">換手機或清除 Safari 網站資料，訪客的紀錄就會不見。想長期保存，按下面改用 Google 帳號登入，登入後可以把這些紀錄搬進帳號。</p>';
   }else if(ME){
     h+='<div class="acct">'+(ME.photo?'<img src="'+esc(ME.photo)+'" alt="" referrerpolicy="no-referrer">':'<div class="av">'+esc((ME.name||ME.email||'?').slice(0,1))+'</div>')+
       '<div class="who"><b>'+esc(ME.name||'已登入')+'</b><span>'+esc(ME.email)+'</span></div></div>';
@@ -1473,6 +1525,7 @@ function acctCard(){
   h+='<div class="lab">每週目標</div><div class="goalpick">'+[2,3,4,5,6].map(function(n){return '<button data-setgoal="'+n+'" class="'+(n===D.target?'on':'')+'">'+n+' 次</button>';}).join('')+'</div>';
   h+='<button class="linkbtn" data-retour>重看使用教學</button>';
   if(isGuest())h+='<button class="linkbtn" data-leaveguest>改用 Google 帳號登入</button>';
+  else if(ME&&gLoad()&&(gLoad().raw.length||gLoad().body.length))h+='<button class="linkbtn" data-gask>把這支手機的訪客紀錄搬進來</button>';
   else if(ME)h+='<button class="outbtn" data-logout>登出</button>';
   return h+'</div>';
 }
@@ -1840,6 +1893,9 @@ document.addEventListener('click',function(ev){
   if(ds.retour!==undefined){openTour();return;}
   if(ds.guest!==undefined){enterGuest();return;}
   if(ds.leaveguest!==undefined){leaveGuest();return;}
+  if(ds.gmove!==undefined){moveGuest(t);return;}
+  if(ds.gskip!==undefined){skipMoveGuest();return;}
+  if(ds.gask!==undefined){lsDel('gym_guest_skip_'+ME.uid);askMoveGuest();return;}
   if(ds.tourend!==undefined){endTour();return;}
   if(ds.tournext!==undefined){if(tourI>=tourSteps().length-1)endTour();else{tourI++;renderTour();}return;}
   if(ds.tourprev!==undefined){if(tourI>0){tourI--;renderTour();}return;}
