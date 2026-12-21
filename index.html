@@ -10,7 +10,7 @@
 <script>
 /* 最先執行：依上次選的主題設定狀態列顏色，iPhone 主畫面 App 打開時就是對的顏色（深色、橘黑＝黑色狀態列） */
 (function(){try{
-  var m=document.cookie.match(/(?:^|; )gym_theme=([^;]*)/),t=m?decodeURIComponent(m[1]):localStorage.getItem('gym_theme');
+  var m=document.cookie.match(/(?:^|; )gym_theme=([^;]*)/),t=(m?decodeURIComponent(m[1]):localStorage.getItem('gym_theme'))||'gym';
   var c={dark:'#12141A',gym:'#0B0B0C'}[t];if(!c)return;
   var h=document.documentElement;h.setAttribute('data-theme','dark');if(t==='gym')h.setAttribute('data-skin','gym');
   h.style.background=c;
@@ -523,6 +523,11 @@ html.locked .bnav,html.locked .wrap{visibility:hidden}
 .lgbtn:disabled{opacity:.6}
 .lgerr{margin-top:14px;font-size:13px;color:var(--bad);font-weight:600}
 .lgnote{margin-top:16px;font-size:12px;color:var(--sub)}
+.lgor{display:flex;align-items:center;gap:10px;margin:18px 0 14px;font-size:12px;color:var(--sub)}
+.lgor::before,.lgor::after{content:"";flex:1;height:1px;background:var(--line)}
+.lgguest{width:100%;min-height:50px;border-radius:999px;font-size:15px;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid var(--line)}
+.lgguest+.lgnote{margin-top:10px}
+.gnote{font-size:13px;line-height:1.65;color:var(--sub);margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg2)}
 
 /* 使用教學 */
 .tour{position:fixed;inset:0;z-index:85;display:none;place-items:center;padding:20px;background:rgba(58,47,40,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -538,6 +543,19 @@ html.locked .bnav,html.locked .wrap{visibility:hidden}
 .tgoal button span{font-size:11px;color:var(--sub)}
 .tgoal button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .tgoal button.on span{color:rgba(255,255,255,.85)}
+.tour.tsp{display:block;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+.tspot{position:fixed;box-shadow:0 0 0 200vmax rgba(0,0,0,.66);outline:2px solid var(--accent);outline-offset:0;pointer-events:none;transition:all .3s cubic-bezier(.2,.8,.2,1)}
+.tour.tsp .tbox{position:fixed;left:0;right:0;margin:0 auto;width:min(400px,calc(100vw - 32px));padding:22px 20px 16px;text-align:left}
+.tour.tsp .tbox h2{margin-top:4px}
+.tstep{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.5px;margin-bottom:6px}
+.tbox .tbtns{margin-top:18px}
+.tdemo{margin-top:14px;display:grid;gap:6px}
+.tdr{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:var(--bg2);font-size:13px}
+.tdr span{flex:1;text-align:left;color:var(--sub);font-weight:600}
+.tdr i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-style:normal;background:var(--card);border:1px solid var(--line)}
+.tdr b{min-width:44px;text-align:center}
+.tdr em{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;border:1px solid var(--line);color:var(--sub)}
+.tdr em.on{background:var(--good);border-color:var(--good);color:#fff}
 .tdots{display:flex;gap:6px;justify-content:center;margin:22px 0 16px}
 .tdots i{width:7px;height:7px;border-radius:99px;background:var(--line);transition:all .2s}
 html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
@@ -590,8 +608,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.1.1';
-var APP_UPDATED = '2026-12-21 16:30';
+var APP_VERSION = 'v3.2.0';
+var APP_UPDATED = '2026-12-21 18:30';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
@@ -627,7 +645,7 @@ function getCookie(name){
   return m?decodeURIComponent(m[1]):null;
 }
 function getTheme(){
-  return getCookie('gym_theme') || localStorage.getItem('gym_theme') || 'light';
+  return getCookie('gym_theme') || localStorage.getItem('gym_theme') || 'gym';
 }
 function applyTheme(t){
   if(t!=='dark'&&t!=='gym')t='light';
@@ -750,6 +768,7 @@ function startAuth(){
   fbCore().then(function(fb){
     fb.auth.getRedirectResult().catch(function(e){loginErr=authMsg(e);loginBusy=false;if(!ME)showLogin();});
     fb.auth.onAuthStateChanged(function(u){
+      if(lsGet(GKEY))return; // 已經用訪客進去了
       if(!u){ME=null;showLogin();return;}
       var first=!ME;
       ME={uid:u.uid,name:u.displayName||'',email:u.email||'',photo:u.photoURL||''};
@@ -775,8 +794,76 @@ function showLogin(){
       '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>'+
       '<span>'+(loginBusy?'登入中…':'使用 Google 帳號登入')+'</span></button>'+
     (loginErr?'<div class="lgerr">'+esc(loginErr)+'</div>':'')+
-    '<div class="lgnote">每個帳號只看得到自己的紀錄。</div></div>';
+    '<div class="lgnote">每個帳號只看得到自己的紀錄。</div>'+
+    '<div class="lgor"><span>或</span></div>'+
+    '<button class="lgguest" data-guest>先用訪客身分試試</button>'+
+    '<div class="lgnote">訪客的紀錄只存在這支手機，之後可以再改用 Google 登入。</div></div>';
   el.classList.add('on');
+}
+/* ---------- 訪客：不用登入，資料只存在這支手機（localStorage gym_guest_db） ---------- */
+var GKEY='gym_guest',GDB='gym_guest_db';
+function isGuest(){return !!(ME&&ME.guest);}
+function gLoad(){try{var g=JSON.parse(lsGet(GDB)||'null');if(g&&g.menu)return g;}catch(e){}return null;}
+function gSave(g){lsSet(GDB,JSON.stringify(g));}
+function gDb(){
+  var g=gLoad();
+  if(!g){g={createdAt:Date.now(),target:3,days:['推日','拉日','腿日'],tutorialDone:false,menu:defaultMenu().map(function(m){m._id=uid();return m;}),raw:[],body:[]};gSave(g);}
+  return g;
+}
+function enterGuest(){
+  lsSet(GKEY,'1');
+  if(lsGet(UKEY)!=='guest'){resetLocal();lsSet(UKEY,'guest');}
+  ME={uid:'guest',guest:true,name:'訪客',email:'',photo:''};
+  loginErr='';hideLogin();
+  meWait.splice(0).forEach(function(f){f(ME);});
+  derive();render();refreshData(true).then(afterLogin);flushOutbox();
+}
+// 訪客改用 Google 登入：訪客資料留在手機，之後選訪客還在
+function leaveGuest(){
+  lsDel(GKEY);resetLocal();lsDel(UKEY);
+  location.replace(location.pathname);
+}
+function gsCall(a,p){
+  var g=gDb(),ok={saved:true};
+  var put=function(arr,rec){for(var i=0;i<arr.length;i++)if(arr[i].id===rec.id){rec.t=arr[i].t;arr[i]=rec;return;}rec.t=Date.now();arr.push(rec);};
+  if(a==='getData'){
+    var now=new Date();
+    return Promise.resolve({now:fd(now)+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),today:fd(now),
+      target:g.target||3,days:g.days,
+      menu:g.menu.map(function(m){return {_id:m._id,ex:m.ex,day:m.day,part:m.part||'',w:Number(m.w)||0,k:Number(m.k)||0,o:m.order||0};}).sort(function(x,y){return x.o-y.o;}),
+      raw:JSON.parse(JSON.stringify(g.raw)).sort(function(x,y){return x.t-y.t;}),
+      body:JSON.parse(JSON.stringify(g.body)).sort(function(x,y){return x.t-y.t;}),
+      prof:{tut:!!g.tutorialDone,imported:false,isNew:!g.raw.length&&!g.body.length}});
+  }
+  if(a==='saveWorkout'||a==='updateWorkout'){
+    put(g.raw,{id:p.id,day:p.day,d:p.date,items:itemsObj(p.items),abs:p.abs||null});
+    if(p.body){var bb=bodyRec(p.body);bb.d=p.date;put(g.body,bb);}
+    gSave(g);return Promise.resolve(ok);
+  }
+  if(a==='deleteWorkout'){g.raw=g.raw.filter(function(r){return r.id!==p.id;});gSave(g);return Promise.resolve(ok);}
+  if(a==='saveBody'||a==='updateBody'){put(g.body,bodyRec(p));gSave(g);return Promise.resolve(ok);}
+  if(a==='deleteBody'){g.body=g.body.filter(function(r){return r.id!==p.id;});gSave(g);return Promise.resolve(ok);}
+  if(a==='addExercise'){
+    var ex=String(p.ex||'').trim(),day=String(p.day||'').trim();
+    if(!ex||!day)return Promise.reject(srvErr('請填寫動作名稱與訓練日'));
+    if(g.menu.some(function(m){return m.day===day&&m.ex===ex;}))return Promise.reject(srvErr('這個訓練日已經有「'+ex+'」了'));
+    g.menu.push({_id:uid(),ex:ex,day:day,part:String(p.part||'').trim(),w:exNum(p.w),k:exNum(p.k),order:Date.now()});
+    gSave(g);return gsCall('getData');
+  }
+  if(a==='updateExercise'){
+    var oldEx=String(p.oldEx||'').trim(),newEx=String(p.ex||'').trim(),dy=String(p.day||'').trim();
+    if(!newEx)return Promise.reject(srvErr('動作名稱不可為空'));
+    var m=null;g.menu.forEach(function(x){if(x.day===dy&&x.ex===oldEx)m=x;});
+    if(!m)return Promise.reject(srvErr('找不到「'+oldEx+'」'));
+    if(newEx!==oldEx&&g.menu.some(function(x){return x.day===dy&&x.ex===newEx;}))return Promise.reject(srvErr('「'+newEx+'」已經存在'));
+    m.ex=newEx;m.part=String(p.part||'').trim();m.w=exNum(p.w);m.k=exNum(p.k);
+    if(newEx!==oldEx)g.raw.forEach(function(r){
+      if(r.day!==dy||!r.items||!r.items[oldEx])return;
+      var it={};Object.keys(r.items).forEach(function(k){it[k===oldEx?newEx:k]=r.items[k];});r.items=it;
+    });
+    gSave(g);return gsCall('getData');
+  }
+  return Promise.reject(srvErr('未知的操作：'+a));
 }
 function hideLogin(){document.documentElement.classList.remove('locked');var el=$('login');el.classList.remove('on');el.innerHTML='';}
 function doLogin(){
@@ -812,7 +899,7 @@ FB.auth.signOut().then(function(){
 
 /* 資料：每個人的資料在 users/{uid} 底下（menu／workouts／body 三個集合） */
 function apiFetch(action,payload){
-  return whenMe().then(function(){return fsCall(action,payload||{});});
+  return whenMe().then(function(){return isGuest()?gsCall(action,payload||{}):fsCall(action,payload||{});});
 }
 // 寫入最多等 15 秒；沒網路時 Firestore 會先存在手機，之後自己補傳（重送同一筆不會重複）
 function waitW(p){return Promise.race([p,new Promise(function(ok,no){setTimeout(function(){no(new Error('網路不穩，已先存在手機'));},15000);})]);}
@@ -888,7 +975,10 @@ function fsLoad(){
     });
   });
 }
-function setProfile(patch){return whenMe().then(function(){return userRef().set(patch,{merge:true});});}
+function setProfile(patch){return whenMe().then(function(){
+  if(isGuest()){var g=gDb();Object.keys(patch).forEach(function(k){g[k]=patch[k];});gSave(g);return;}
+  return userRef().set(patch,{merge:true});
+});}
 
 // 登入、資料讀好之後：還沒看過使用教學就先看
 function afterLogin(){
@@ -896,40 +986,64 @@ function afterLogin(){
   if(!D.prof.tut)openTour();
 }
 
-/* 第一次使用教學 */
+/* 使用教學（點對點）：一步一步把畫面上真正的按鈕框起來說明 */
 var tourI=0,tourTarget=3;
 function tourSteps(){
+  var g=isGuest(),nm=(ME&&ME.name&&!g)?'，'+ME.name.split(' ')[0]:'';
   var s=[
-    {ic:'👋',t:'歡迎'+(ME&&ME.name?'，'+ME.name.split(' ')[0]:'')+'！',p:'這是你的重訓紀錄。每次練完記一下，就能看到每週進度、出勤和重量突破。資料存在你的帳號，換手機登入一樣都在。'},
-    {ic:'🎯',t:'每週想練幾次？',p:'一週分推日、拉日、腿日三種。設定目標後，首頁會幫你算這週還差幾次。之後也能再改。',goal:1},
-    {ic:'▶️',t:'開始健身',p:'按畫面最下面中間的 ▶，選今天練推、拉還是腿，就會開始計時。練到一半關掉 App 也沒關係，紀錄會留著。'},
-    {ic:'✅',t:'一組一列，做完打勾',p:'每個動作有四列：熱身、正式 1、正式 2、第 3 組。用 − / ＋ 調重量（一次 0.5 kg），做完按右邊的 ✓。重量會自動帶上次的。'},
-    {ic:'⭐',t:'突破',p:'狀況好時，第 3 組切到「突破」加重。只要這次最重的一組比上次同一個動作重，就算一次突破，首頁會幫你記連續突破。'},
-    {ic:'📊',t:'看進度',p:'首頁：本週進度、出勤率、突破紀錄。重量：每個動作上次練多重。日記：出勤日曆和每週長條圖。'},
-    {ic:'🛠️',t:'改成你的菜單',p:'先幫你放了一份預設菜單。到「其他 → 動作管理」可以新增動作，或修改名稱和預設重量。'}
-
+    {ic:'👋',t:'歡迎'+nm+'！',p:(g?'你現在是訪客模式，不用登入就能用。':'')+'花一分鐘，帶你看每個按鈕在哪裡、怎麼記錄。'},
+    {ic:'🎯',t:'一週想練幾次？',p:'一週分推日、拉日、腿日。選好目標，首頁會幫你算這週還差幾次；之後在「其他 → 雜項」也能改。',goal:1},
+    {t:'本週進度',p:'首頁最上面這張：這週練了幾次、還剩幾天、推拉腿練到哪些，下面是這個月的出勤率。',tab:'home',sel:'.hero-main'},
+    {t:'按這裡開始健身',p:'選今天練推、拉還是腿，就會開始計時並打開記錄頁。練到一半這顆會變成計時器，點了就回到記錄頁。',tab:'home',sel:'#bnav .nplus'},
+    {ic:'✅',t:'怎麼記錄',p:'每個動作四列：熱身、正式 1、正式 2、第 3 組。用 − / ＋ 調重量（一次 0.5 kg），做完按右邊 ✓。重量會自動帶上次的，沒做的動作按「今天沒做」。',demo:1},
+    {ic:'⭐',t:'突破與存檔',p:'狀況好時，第 3 組切到「突破」加重；這次最重的一組比上次同一個動作重，就算一次突破。練完按最下面「完成訓練，儲存」。'},
+    {t:'重量',p:'每個動作上次的熱身、正式、突破重量，還有最強紀錄。',tab:'home',sel:'#bnav [data-tab="weights"]'},
+    {t:'日記',p:'出勤日曆、每週長條圖、近 6 個月結算，還有下次建議練什麼。',tab:'home',sel:'#bnav [data-tab="goal"]'},
+    {t:'設定你的動作',p:'先幫你放了一份推／拉／腿的預設菜單。按這裡新增動作；點下面任何一個動作，可以改名稱、部位和預設重量。',tab:'edit',eseg:'m',sel:'[data-addex]'},
+    {t:'每週目標',p:'在「其他 → 雜項」隨時改一週要練幾次。下面還可以換配色：奶茶色、深色、橘黑。',tab:'edit',eseg:'misc',sel:'.goalpick'},
+    {ic:'💾',t:'資料會先存在手機',p:'記錄時每改一格都會立刻存在手機裡，App 被滑掉、手機重開、沒有網路，紀錄都不會不見。'+(g?'訪客的紀錄只存在這支手機；想換手機也看得到，到「其他 → 雜項」改用 Google 登入。':'有網路時會自動上傳到你的帳號，換手機登入一樣都在。')},
+    {t:'想再看一次教學',p:'隨時到「其他 → 雜項」按這裡，就能重看這份教學。',tab:'edit',eseg:'misc',sel:'[data-retour]'}
   ];
   if(isIOS()&&!ntfStandalone())s.push({ic:'📲',t:'加到主畫面',p:'用 Safari 按下面的「分享」→「加入主畫面」，就能像 App 一樣從桌面打開。'});
   return s;
 }
 function openTour(){tourI=0;tourTarget=D.target||3;renderTour();}
+var TDEMO='<div class="tdemo">'+[['熱身','20',1],['正式 1','30',1],['正式 2','30',0]].map(function(r){
+  return '<div class="tdr"><span>'+r[0]+'</span><i>−</i><b>'+r[1]+'</b><i>＋</i><em class="'+(r[2]?'on':'')+'">✓</em></div>';}).join('')+'</div>';
 function renderTour(){
-  var st=tourSteps(),s=st[tourI],last=tourI===st.length-1,el=$('tour');
+  var st=tourSteps();if(tourI>=st.length)tourI=st.length-1;
+  var s=st[tourI],last=tourI===st.length-1,el=$('tour'),H=document.documentElement;
+  if(s.tab&&(state.tab!==s.tab||(s.eseg&&state.eseg!==s.eseg))){state.tab=s.tab;if(s.eseg)state.eseg=s.eseg;render();window.scrollTo(0,0);}
+  var tg=s.sel?document.querySelector(s.sel):null;
   var goal=s.goal?'<div class="tgoal">'+[2,3,4,5,6].map(function(n){return '<button data-tgoal="'+n+'" class="'+(n===tourTarget?'on':'')+'"><b>'+n+'</b><span>次</span></button>';}).join('')+'</div>':'';
-  el.innerHTML='<div class="tbox glass">'+
-    '<button class="tskip" data-tourend>略過</button>'+
-    '<div class="tic">'+s.ic+'</div><h2>'+esc(s.t)+'</h2><p>'+esc(s.p)+'</p>'+goal+
-    '<div class="tdots">'+st.map(function(x,i){return '<i class="'+(i===tourI?'on':'')+'"></i>';}).join('')+'</div>'+
+  var box='<button class="tskip" data-tourend>略過</button>'+
+    '<div class="tstep">'+(tourI+1)+' / '+st.length+'</div>'+
+    (s.ic?'<div class="tic">'+s.ic+'</div>':'')+'<h2>'+esc(s.t)+'</h2><p>'+esc(s.p)+'</p>'+goal+(s.demo?TDEMO:'')+
     '<div class="tbtns">'+(tourI?'<button class="tprev" data-tourprev>上一步</button>':'')+
-    '<button class="tnext" data-tournext>'+(last?'開始使用':'下一步')+'</button></div></div>';
-  el.classList.add('on');document.documentElement.classList.add('noscroll');
+    '<button class="tnext" data-tournext>'+(last?'開始使用':'下一步')+'</button></div>';
+  H.classList.remove('noscroll');
+  if(!tg){
+    el.className='tour on';
+    el.innerHTML='<div class="tbox glass">'+box+'</div>';
+  }else{
+    // 目標不在畫面中間就先捲過去（導覽列上的按鈕本來就固定在畫面上）
+    var r=tg.getBoundingClientRect(),vh=window.innerHeight;
+    if(!tg.closest('#bnav')&&(r.top<70||r.bottom>vh-120)){window.scrollTo(0,window.scrollY+r.top-vh*0.28);r=tg.getBoundingClientRect();}
+    var pad=6,rad=parseFloat(getComputedStyle(tg).borderTopLeftRadius)||14;
+    var below=(r.top+r.bottom)/2<vh/2;
+    el.className='tour on tsp';
+    el.innerHTML='<div class="tspot" style="left:'+(r.left-pad)+'px;top:'+(r.top-pad)+'px;width:'+(r.width+pad*2)+'px;height:'+(r.height+pad*2)+'px;border-radius:'+(rad+pad)+'px"></div>'+
+      '<div class="tbox glass" style="'+(below?'top:'+(r.bottom+pad+14):'bottom:'+(vh-r.top+pad+14))+'px">'+box+'</div>';
+  }
+  H.classList.add('noscroll');
 }
+window.addEventListener('resize',function(){if($('tour').classList.contains('on'))renderTour();});
 function endTour(){
-  $('tour').classList.remove('on');$('tour').innerHTML='';document.documentElement.classList.remove('noscroll');
-  if(!D.prof)D.prof={};D.prof.tut=true;saveCache(D);
-  var patch={tutorialDone:true};
-  if(tourTarget!==D.target){patch.target=tourTarget;D.target=tourTarget;derive();render();}
-  setProfile(patch).catch(function(){});
+  var el=$('tour');el.className='tour';el.innerHTML='';document.documentElement.classList.remove('noscroll');
+  if(!D.prof)D.prof={};D.prof.tut=true;
+  D.target=tourTarget;saveCache(D);
+  state.tab='home';state.eseg='w';derive();render();window.scrollTo(0,0);
+  setProfile({tutorialDone:true,target:tourTarget}).catch(function(){});
 }
 
 /* ---------- 待上傳佇列：先存手機、畫面立刻更新，背景再送到雲端 ---------- */
@@ -967,7 +1081,7 @@ function enqueue(action,payload,title){
   OUT.push({action:action,payload:payload});saveOutbox();
   applyLocal({action:action,payload:payload});
   derive();closeSheet();render();
-  notice(true,title,'已存在手機，正在上傳…');
+  notice(true,title,isGuest()?'已存在這支手機':'已存在手機，正在上傳…');
   flushOutbox();
 }
 function flushOutbox(){
@@ -982,7 +1096,7 @@ function flushOutbox(){
     render();
     flushing=false;
     if(OUT.length)flushOutbox();
-    else{toast('已同步 ✓');if(!(nd&&nd.raw))refreshData(true);}
+    else{if(!isGuest())toast('已同步 ✓');if(!(nd&&nd.raw))refreshData(true);}
   }).catch(function(err){
     flushing=false;
     if(err.server){
@@ -1349,13 +1463,17 @@ function fatigueChart(){
 }
 function acctCard(){
   var h='<div class="card"><h2>帳號</h2>';
-  if(ME){
+  if(isGuest()){
+    h+='<div class="acct"><div class="av">訪</div><div class="who"><b>訪客模式</b><span>紀錄只存在這支手機</span></div></div>'+
+      '<p class="gnote">換手機或清除 Safari 網站資料，訪客的紀錄就會不見。想長期保存，建議改用 Google 帳號登入。</p>';
+  }else if(ME){
     h+='<div class="acct">'+(ME.photo?'<img src="'+esc(ME.photo)+'" alt="" referrerpolicy="no-referrer">':'<div class="av">'+esc((ME.name||ME.email||'?').slice(0,1))+'</div>')+
       '<div class="who"><b>'+esc(ME.name||'已登入')+'</b><span>'+esc(ME.email)+'</span></div></div>';
   }else h+='<p class="ntfmsg">正在確認登入狀態…</p>';
   h+='<div class="lab">每週目標</div><div class="goalpick">'+[2,3,4,5,6].map(function(n){return '<button data-setgoal="'+n+'" class="'+(n===D.target?'on':'')+'">'+n+' 次</button>';}).join('')+'</div>';
   h+='<button class="linkbtn" data-retour>重看使用教學</button>';
-  if(ME)h+='<button class="outbtn" data-logout>登出</button>';
+  if(isGuest())h+='<button class="linkbtn" data-leaveguest>改用 Google 帳號登入</button>';
+  else if(ME)h+='<button class="outbtn" data-logout>登出</button>';
   return h+'</div>';
 }
 function pMisc(){
@@ -1720,10 +1838,12 @@ document.addEventListener('click',function(ev){
   if(ds.login!==undefined){doLogin();return;}
   if(ds.logout!==undefined){doLogout(t);return;}
   if(ds.retour!==undefined){openTour();return;}
+  if(ds.guest!==undefined){enterGuest();return;}
+  if(ds.leaveguest!==undefined){leaveGuest();return;}
   if(ds.tourend!==undefined){endTour();return;}
   if(ds.tournext!==undefined){if(tourI>=tourSteps().length-1)endTour();else{tourI++;renderTour();}return;}
   if(ds.tourprev!==undefined){if(tourI>0){tourI--;renderTour();}return;}
-  if(ds.tgoal){tourTarget=+ds.tgoal;renderTour();return;}
+  if(ds.tgoal){tourTarget=+ds.tgoal;D.target=tourTarget;saveCache(D);derive();render();renderTour();return;}
   if(ds.setgoal){var g=+ds.setgoal;D.target=g;saveCache(D);derive();render();setProfile({target:g}).then(function(){toast('每週目標改成 '+g+' 次');}).catch(function(){toast('沒存到，等一下再試');});return;}
   if(ds.save!==undefined){doSave();return;}
   if(ds.del!==undefined){doDel(t);return;}
@@ -1944,6 +2064,7 @@ if(!D.raw)D.raw=[];if(!D.body)D.body=[];normData(D);
 OUT.forEach(applyLocal);
 derive();
 if(location.hostname==='mckkkjese.github.io')render(); // 舊網址只顯示搬家說明
+else if(lsGet(GKEY))enterGuest();
 else{if(lsGet(UKEY))render();else showLogin();startAuth();}
 checkAppUpdate._t=Date.now();
 setTimeout(checkAppUpdate,1500);

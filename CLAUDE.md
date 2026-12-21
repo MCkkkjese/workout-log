@@ -13,7 +13,10 @@
   - **安全規則** `firestore.rules`：只能讀寫自己的 `users/{uid}/**`（用 Firebase MCP 或 `firebase deploy --only firestore:rules` 部署）
   - 前端用 compat SDK `10.14.1`（gstatic，`sw.js` 存在 `gym-lib-v1` 快取），`enablePersistence` 離線可用；`apiFetch()` 名稱保留，內部走 `fsCall()`，寫入 15 秒沒回應就留在 `gym_outbox` 之後重送
   - 換帳號會清掉手機裡的 `gym_cache`／`gym_draft`／`gym_outbox`（`gym_uid` 記上次的帳號）
-- **第一次登入**：沒有資料就建立預設菜單（`FALLBACK_DATA.menu`），然後跑使用教學（`openTour()`，可在「其他 → 雜項」重看；第 2 步選每週目標）
+- **第一次登入**：沒有資料就建立預設菜單（`FALLBACK_DATA.menu`），然後跑使用教學（`openTour()`，可在「其他 → 雜項」重看）
+- **使用教學（v3.2.0 起點對點）**：`tourSteps()` 每步可帶 `sel`（要框的元素）、`tab`／`eseg`（先切到哪頁）、`goal`（每週目標選擇）、`demo`（記錄列示意）；`.tspot` 用大範圍 box-shadow 把其他地方變暗，說明卡放在目標上方或下方
+- **訪客（v3.2.0）**：登入畫面「先用訪客身分試試」→ `enterGuest()`，不載入 Firebase；`ME={uid:'guest',guest:true}`，`gym_guest`=1、`gym_uid`=guest，資料存在 localStorage `gym_guest_db`（`gsCall()` 取代 `fsCall()`，`setProfile()` 也寫這裡）。「改用 Google 帳號登入」`leaveGuest()` 回登入畫面，訪客資料留在手機（目前不會搬進 Google 帳號）
+- **預設配色**：沒選過主題＝橘黑（`getTheme()` 預設 gym，manifest 主題色 `#0B0B0C`）
 - **使用者的資料**：2026-12-08 從試算表把 4 筆訓練、5 筆身體狀況用 Firebase MCP 直接寫進使用者的帳號（uid `SGu7e3YqoQVD6ND0IG8V3lwX8LW2`），菜單用預設菜單
 - **已拿掉**：推播通知（Firebase 定時程式要 Blaze 方案綁卡，使用者選擇不要）、Apps Script 後端（`apps-script/` 與 `通知計畫書.md` 已從 repo 刪除，看 git 歷史可找回）、進階 API 網址設定
 - **Apps Script「重訓儀表板」**：notifyTick 觸發條件已刪除；舊的網頁應用程式部署（版本 8）還在，沒封存
