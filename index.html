@@ -7,6 +7,17 @@
 <meta name="theme-color" content="#F2EDE6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+/* 最先執行：依上次選的主題設定狀態列顏色，iPhone 主畫面 App 打開時就是對的顏色（深色、橘黑＝黑色狀態列） */
+(function(){try{
+  var m=document.cookie.match(/(?:^|; )gym_theme=([^;]*)/),t=m?decodeURIComponent(m[1]):localStorage.getItem('gym_theme');
+  var c={dark:'#12141A',gym:'#0B0B0C'}[t];if(!c)return;
+  var h=document.documentElement;h.setAttribute('data-theme','dark');if(t==='gym')h.setAttribute('data-skin','gym');
+  h.style.background=c;
+  document.querySelector('meta[name="theme-color"]').setAttribute('content',c);
+  document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content','black-translucent');
+}catch(e){}})();
+</script>
 <title>重訓紀錄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -484,12 +495,12 @@ html[data-theme="dark"][data-skin="gym"]{
   --glass-bg:rgba(20,20,22,.72);--glass-bd:rgba(255,255,255,.10);
   --glass-in:rgba(255,255,255,.08);--glass-sh:rgba(0,0,0,.6);
   --plus-ring:rgba(11,11,12,.96);
-  --card:rgba(26,26,29,.62);--card2:rgba(38,38,43,.66);--bg2:rgba(255,255,255,.05);
-  --line:rgba(255,255,255,.10);--gl-edge:rgba(255,255,255,.06);
+  --card:rgba(36,36,40,.66);--card2:rgba(48,48,54,.68);--bg2:rgba(255,255,255,.065);
+  --line:rgba(255,255,255,.12);--gl-edge:rgba(255,255,255,.06);
   --gl-sh:0 1px 0 rgba(255,255,255,.06) inset,0 12px 32px rgba(0,0,0,.5);
   --blob1:rgba(255,122,26,.22);--blob2:rgba(255,80,30,.10);--blob3:rgba(255,160,60,.07);--blob4:rgba(255,122,26,.14);
 }
-html[data-theme="dark"][data-skin="gym"] .sheet{--line:#2A2A2F;--card:#17171A;--card2:#222227;--bg2:#141416}
+html[data-theme="dark"][data-skin="gym"] .sheet{--line:#323238;--card:#1F1F23;--card2:#2A2A30;--bg2:#18181B}
 html[data-skin="gym"] .nplus,html[data-skin="gym"] .md button.on,html[data-skin="gym"] .tgoal button.on,
 html[data-skin="gym"] .goalpick button.on,html[data-skin="gym"] .acct .av,html[data-skin="gym"] .dpick .tx b em,
 html[data-skin="gym"] .dpick .go{color:#111}
@@ -579,8 +590,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.1.0';
-var APP_UPDATED = '2026-12-21 15:00';
+var APP_VERSION = 'v3.1.1';
+var APP_UPDATED = '2026-12-21 16:30';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
@@ -625,6 +636,9 @@ function applyTheme(t){
   if(t==='gym')el.setAttribute('data-skin','gym');else el.removeAttribute('data-skin');
   var meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',{light:'#F2EDE6',dark:'#12141A',gym:'#0B0B0C'}[t]);
+  el.style.background='';
+  var sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  if(sb)sb.setAttribute('content',t==='light'?'default':'black-translucent');
   setCookie('gym_theme',t,365);
 }
 applyTheme(getTheme());
