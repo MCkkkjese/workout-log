@@ -17,6 +17,7 @@
 - **使用者的資料**：2026-12-08 從試算表把 4 筆訓練、5 筆身體狀況用 Firebase MCP 直接寫進使用者的帳號（uid `SGu7e3YqoQVD6ND0IG8V3lwX8LW2`），菜單用預設菜單
 - **已拿掉**：推播通知（Firebase 定時程式要 Blaze 方案綁卡，使用者選擇不要）、Apps Script 後端（`apps-script/` 與 `通知計畫書.md` 已從 repo 刪除，看 git 歷史可找回）、進階 API 網址設定
 - **Apps Script「重訓儀表板」**：notifyTick 觸發條件已刪除；舊的網頁應用程式部署（版本 8）還在，沒封存
+- **介面主題（v3.1.0 起三種）**：奶茶色（預設）、深色（`data-theme="dark"`）、橘黑（`data-theme="dark"`＋`data-skin="gym"`，背景 `#0B0B0C`、主色 `#FF7A1A`，橘色按鈕配黑字）；`applyTheme()` 切換並記在 Cookie `gym_theme`（light／dark／gym）
 - **Liquid Glass 外觀**：卡片、抽屜、提示都是半透明＋`backdrop-filter`，背景 `body::before` 有淡色漸層色塊；登入畫面 `#login`、教學 `#tour`
 
 以下是 v2.x（試算表時代）的紀錄，**資料已不再寫進試算表**，僅供參考：

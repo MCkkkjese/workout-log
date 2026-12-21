@@ -208,7 +208,7 @@ input,textarea{font:inherit;color:var(--text)}
 .bl .tx .m{font-size:12px;color:var(--sub);margin-top:3px;line-height:1.5}
 .stchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .stchips span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--bg2);color:var(--text)}
-.tpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .tpick button{min-height:48px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;color:var(--sub)}
 .tpick button.on{border-color:var(--accent);background:var(--sel-bg);color:var(--text)}
 .tpick svg{width:17px;height:17px;flex:0 0 auto}
@@ -474,6 +474,29 @@ html[data-theme="dark"] .toast{background:rgba(243,239,234,.86);color:#12141A}
   background:linear-gradient(to bottom,var(--bg) 0,var(--bg) env(safe-area-inset-top),transparent 100%)}
 @media (display-mode:standalone){.topcap{display:block}}
 
+/* 橘黑健身配色（v3.1.0）：建立在深色模式上，只換顏色 */
+html[data-theme="dark"][data-skin="gym"]{
+  --bg:#0B0B0C;--text:#F6F3EF;--sub:#B4ADA5;--dim:#8F8982;
+  --accent:#FF7A1A;--good:#4CC38A;--warn:#FFB020;--bad:#FF5A4E;
+  --push:#FF5F3A;--pull:#4FA8E8;--leg:#4CC38A;
+  --sel-bg:rgba(255,122,26,.16);
+  --btn1:#FF8E36;--btn2:#E85F00;--btn-shadow:rgba(255,106,0,.28);--btn-txt:#111111;
+  --glass-bg:rgba(20,20,22,.72);--glass-bd:rgba(255,255,255,.10);
+  --glass-in:rgba(255,255,255,.08);--glass-sh:rgba(0,0,0,.6);
+  --plus-ring:rgba(11,11,12,.96);
+  --card:rgba(26,26,29,.62);--card2:rgba(38,38,43,.66);--bg2:rgba(255,255,255,.05);
+  --line:rgba(255,255,255,.10);--gl-edge:rgba(255,255,255,.06);
+  --gl-sh:0 1px 0 rgba(255,255,255,.06) inset,0 12px 32px rgba(0,0,0,.5);
+  --blob1:rgba(255,122,26,.22);--blob2:rgba(255,80,30,.10);--blob3:rgba(255,160,60,.07);--blob4:rgba(255,122,26,.14);
+}
+html[data-theme="dark"][data-skin="gym"] .sheet{--line:#2A2A2F;--card:#17171A;--card2:#222227;--bg2:#141416}
+html[data-skin="gym"] .nplus,html[data-skin="gym"] .md button.on,html[data-skin="gym"] .tgoal button.on,
+html[data-skin="gym"] .goalpick button.on,html[data-skin="gym"] .acct .av,html[data-skin="gym"] .dpick .tx b em,
+html[data-skin="gym"] .dpick .go{color:#111}
+html[data-skin="gym"] .tgoal button.on span{color:rgba(0,0,0,.7)}
+html[data-skin="gym"] .nplus{box-shadow:0 8px 24px rgba(255,106,0,.35)}
+html[data-skin="gym"] .hd h1{letter-spacing:1px}
+
 /* 登入畫面 */
 html.locked,html.locked body{overflow:hidden}
 html.locked .bnav,html.locked .wrap{visibility:hidden}
@@ -556,8 +579,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.0.2';
-var APP_UPDATED = '2026-12-09 10:30';
+var APP_VERSION = 'v3.1.0';
+var APP_UPDATED = '2026-12-21 15:00';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
@@ -596,11 +619,13 @@ function getTheme(){
   return getCookie('gym_theme') || localStorage.getItem('gym_theme') || 'light';
 }
 function applyTheme(t){
-  var dark=(t==='dark');
-  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  if(t!=='dark'&&t!=='gym')t='light';
+  var el=document.documentElement;
+  el.setAttribute('data-theme',t==='light'?'light':'dark');
+  if(t==='gym')el.setAttribute('data-skin','gym');else el.removeAttribute('data-skin');
   var meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute('content',dark?'#12141A':'#F2EDE6');
-  setCookie('gym_theme',dark?'dark':'light',365);
+  if(meta)meta.setAttribute('content',{light:'#F2EDE6',dark:'#12141A',gym:'#0B0B0C'}[t]);
+  setCookie('gym_theme',t,365);
 }
 applyTheme(getTheme());
 
@@ -636,6 +661,7 @@ var ICO = {
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
   chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
   sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
+  flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-2.7 7-6.6 0-3.1-1.9-5.4-3.6-7.2-.3 1.8-1.2 3-2.4 3.6C13.4 8 12.2 4.6 9.5 2c.2 3.3-1.6 5.3-3.1 7.1C5 10.8 5 12.6 5 15.4 5 19.3 8 22 12 22z"/></svg>',
   moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
   pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
@@ -1323,8 +1349,9 @@ function pMisc(){
   h+='<div class="card"><h2>外觀與資料</h2>';
   h+='<div class="lab" style="margin-top:0">介面主題</div>';
   h+='<div class="tpick">';
-  h+='<button data-theme="light" class="'+(th==='light'?'on':'')+'">'+ICO.sun+'<span>奶茶色（淺色）</span></button>';
-  h+='<button data-theme="dark" class="'+(th==='dark'?'on':'')+'">'+ICO.moon+'<span>深色模式</span></button>';
+  h+='<button data-theme="light" class="'+(th==='light'?'on':'')+'">'+ICO.sun+'<span>奶茶色</span></button>';
+  h+='<button data-theme="dark" class="'+(th==='dark'?'on':'')+'">'+ICO.moon+'<span>深色</span></button>';
+  h+='<button data-theme="gym" class="'+(th==='gym'?'on':'')+'">'+ICO.flame+'<span>橘黑</span></button>';
   h+='</div>';
   h+='<button class="sync-btn" data-syncnow>'+ICO.refresh+'<span>立即同步</span></button>';
   h+='</div>';
@@ -1351,7 +1378,7 @@ function pEdit(){
   var h='<div class="seg">'+
     [['w','訓練紀錄'],['b','身體狀況'],['m','動作管理'],['misc','雜項']].map(function(s){
       var on=state.eseg===s[0];
-      return '<button data-eseg="'+s[0]+'" class="'+(on?'on':'')+'" style="'+(on?'background:var(--text)':'')+'">'+s[1]+'</button>';
+      return '<button data-eseg="'+s[0]+'" class="'+(on?'on':'')+'" style="'+(on?'background:var(--text);color:var(--bg)':'')+'">'+s[1]+'</button>';
     }).join('')+'</div>';
   if(state.eseg==='misc'){
     return h+pMisc();
@@ -1672,8 +1699,8 @@ document.addEventListener('click',function(ev){
   if(ds.syncnow!==undefined){refreshData(false);return;}
   if(ds.theme){
     applyTheme(ds.theme);
-    [].forEach.call(document.querySelectorAll('[data-theme]'),function(x){x.classList.toggle('on',x.dataset.theme===ds.theme);});
-    toast(ds.theme==='dark'?'已切換深色模式':'已切換奶茶色模式');
+    [].forEach.call(document.querySelectorAll('.tpick [data-theme]'),function(x){x.classList.toggle('on',x.dataset.theme===ds.theme);});
+    toast({dark:'已切換深色模式',gym:'已切換橘黑配色'}[ds.theme]||'已切換奶茶色模式');
     return;
   }
   if(ds.login!==undefined){doLogin();return;}
