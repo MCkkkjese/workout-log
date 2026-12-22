@@ -17,6 +17,7 @@
 - **使用教學（v3.2.0 起點對點）**：`tourSteps()` 每步可帶 `sel`（要框的元素）、`tab`／`eseg`（先切到哪頁）、`goal`（每週目標選擇）、`demo`（記錄列示意）；`.tspot` 用大範圍 box-shadow 把其他地方變暗，說明卡放在目標上方或下方
 - **訪客（v3.2.0）**：登入畫面「先用訪客身分試試」→ `enterGuest()`，不載入 Firebase；`ME={uid:'guest',guest:true}`，`gym_guest`=1、`gym_uid`=guest，資料存在 localStorage `gym_guest_db`（`gsCall()` 取代 `fsCall()`，`setProfile()` 也寫這裡）。「改用 Google 帳號登入」`leaveGuest()` 回登入畫面，訪客資料留在手機。v3.2.1 起 Google 登入後 `afterLogin()` 發現手機有訪客紀錄就問要不要搬（`askMoveGuest()`／`moveGuest()`：訓練、身體狀況用原 ID 寫入，帳號沒有的動作補上，新帳號沿用訪客每週目標；成功後 `gym_guest_db` 改存成 `gym_guest_db_moved` 備份）。按「不用」記在 `gym_guest_skip_{uid}`，之後可在雜項按「把這支手機的訪客紀錄搬進來」
 - **圖示（v3.2.2）**：原始檔 `icon.svg`（橘黑，進度圓環＋啞鈴），無頭 Chrome 轉 PNG 再用 PIL 縮成 180／192／512；換圖示時 `index.html` 的 `?v=` 要加 1。iPhone 已加到主畫面的圖示不會自動換，要刪掉重加（訪客資料與未上傳紀錄會跟著消失）
+- **第 3 組「正式/突破」（v3.3.0，使用者指定，取代下面 v2.x 的切換鈕說明）**：沒有切換鈕，直接一格重量 `b`，預設帶上次真的突破的重量（`e.lb`：比同一天正式重才算），沒有就帶正式重量並跟著正式走（`tie`）。存檔時 `b` 等於 `k` 就存空白。算突破＝這次最重的一組比 `M.lastMax`（上次最重的一組與上次突破重量取大）還重，所以沒改重量不算
 - **預設配色**：沒選過主題＝橘黑（`getTheme()` 預設 gym，manifest 主題色 `#0B0B0C`）
 - **使用者的資料**：2026-12-08 從試算表把 4 筆訓練、5 筆身體狀況用 Firebase MCP 直接寫進使用者的帳號（uid `SGu7e3YqoQVD6ND0IG8V3lwX8LW2`），菜單用預設菜單
 - **已拿掉**：推播通知（Firebase 定時程式要 Blaze 方案綁卡，使用者選擇不要）、Apps Script 後端（`apps-script/` 與 `通知計畫書.md` 已從 repo 刪除，看 git 歷史可找回）、進階 API 網址設定

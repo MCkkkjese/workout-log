@@ -374,10 +374,6 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 .ck{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--line);flex:0 0 auto;transition:all .15s}
 .ck svg{width:22px;height:22px}
 .ck.on{background:var(--good);border-color:var(--good);color:#fff}
-.md{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg2)}
-.md button{min-height:36px;padding:0 6px;font-size:12px;font-weight:700;color:var(--sub)}
-.md button.on{background:var(--accent);color:#fff}
-.srow.brk .md button.on{background:var(--warn)}
 .sreps{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
 .sctl.sm{flex:0 0 auto}
 .sctl.sm button{width:36px;height:36px;font-size:18px}
@@ -501,7 +497,7 @@ html[data-theme="dark"][data-skin="gym"]{
   --blob1:rgba(255,122,26,.22);--blob2:rgba(255,80,30,.10);--blob3:rgba(255,160,60,.07);--blob4:rgba(255,122,26,.14);
 }
 html[data-theme="dark"][data-skin="gym"] .sheet{--line:#323238;--card:#1F1F23;--card2:#2A2A30;--bg2:#18181B}
-html[data-skin="gym"] .nplus,html[data-skin="gym"] .md button.on,html[data-skin="gym"] .tgoal button.on,
+html[data-skin="gym"] .nplus,html[data-skin="gym"] .tgoal button.on,
 html[data-skin="gym"] .goalpick button.on,html[data-skin="gym"] .acct .av,html[data-skin="gym"] .dpick .tx b em,
 html[data-skin="gym"] .dpick .go{color:#111}
 html[data-skin="gym"] .tgoal button.on span{color:rgba(0,0,0,.7)}
@@ -612,8 +608,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.2.2';
-var APP_UPDATED = '2026-12-22 12:00';
+var APP_VERSION = 'v3.3.0';
+var APP_UPDATED = '2026-12-22 18:00';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
@@ -1040,8 +1036,8 @@ function tourSteps(){
     {ic:'🎯',t:'一週想練幾次？',p:'一週分推日、拉日、腿日。選好目標，首頁會幫你算這週還差幾次；之後在「其他 → 雜項」也能改。',goal:1},
     {t:'本週進度',p:'這裡看這週練了幾次、還剩幾天、推拉腿練到哪些。往下滑還有本月出勤率、突破紀錄和訓練日記。',tab:'home',sel:'.hero-main .hero-top'},
     {t:'按這裡開始健身',p:'選今天練推、拉還是腿，就會開始計時並打開記錄頁。練到一半這顆會變成計時器，點了就回到記錄頁。',tab:'home',sel:'#bnav .nplus'},
-    {ic:'✅',t:'怎麼記錄',p:'每個動作四列：熱身、正式 1、正式 2、第 3 組。用 − / ＋ 調重量（一次 0.5 kg），做完按右邊 ✓。重量會自動帶上次的，沒做的動作按「今天沒做」。',demo:1},
-    {ic:'⭐',t:'突破與存檔',p:'狀況好時，第 3 組切到「突破」加重；這次最重的一組比上次同一個動作重，就算一次突破。練完按最下面「完成訓練，儲存」。'},
+    {ic:'✅',t:'怎麼記錄',p:'每個動作四列：熱身、正式 1、正式 2、正式/突破。用 − / ＋ 調重量（一次 0.5 kg），做完按右邊 ✓。重量會自動帶上次的，沒做的動作按「今天沒做」。',demo:1},
+    {ic:'⭐',t:'突破與存檔',p:'最後一組「正式/突破」會帶你上次突破的重量。照做就不用改；加重了就算一次突破，數字會變色。練完按最下面「完成訓練，儲存」。'},
     {t:'重量',p:'每個動作上次的熱身、正式、突破重量，還有最強紀錄。',tab:'home',sel:'#bnav [data-tab="weights"]'},
     {t:'日記',p:'出勤日曆、每週長條圖、近 6 個月結算，還有下次建議練什麼。',tab:'home',sel:'#bnav [data-tab="goal"]'},
     {t:'設定你的動作',p:'先幫你放了一份推／拉／腿的預設菜單。按這裡新增動作；點下面任何一個動作，可以改名稱、部位和預設重量。',tab:'edit',eseg:'m',sel:'[data-addex]'},
@@ -1196,8 +1192,6 @@ function rawToLog(raw){
   });
   return out;
 }
-// 突破格「真的有填」：比同一天的正式組重（舊資料的突破格常常只是照抄正式重量），只用來決定修改表單的開關
-function bFilled(it){return !!it&&hasV(it.b)&&Number(it.b)>0&&(!hasV(it.k)||Number(it.b)>Number(it.k));}
 // 這次這個動作最重的一組（正式或突破，不算熱身）
 function sessMax(it){var m=0;if(!it)return 0;[it.k,it.b].forEach(function(v){if(hasV(v)&&Number(v)>m)m=Number(v);});return m;}
 // 有突破：這次最重的一組比「上次做同一個動作」最重的一組還重（看 M.brk）
@@ -1230,7 +1224,9 @@ function derive(){
     var ds=Object.keys(byD).sort().reverse();
     var pr=0,prd='';rows.forEach(function(r){if(r.set!=='熱身'&&r.kg>pr){pr=r.kg;prd=r.d;}});
     var lastOf=function(set){for(var i=0;i<ds.length;i++){if(byD[ds[i]][set])return byD[ds[i]][set];}return null;};
-    ex[m.ex]={m:m,ds:ds,cur:ds[0]?byD[ds[0]]:null,prev:ds[1]?byD[ds[1]]:null,pr:pr,prd:prd,lw:lastOf('熱身'),lk:lastOf('正式'),lb:lastOf('突破')};
+    // 上次真的突破的重量：比同一天的正式重才算（舊資料的突破格常常只是照抄正式重量）
+    var lastB=null;for(var bi=0;bi<ds.length&&!lastB;bi++){var bd=byD[ds[bi]];if(bd['突破']&&(!bd['正式']||bd['突破'].kg>bd['正式'].kg))lastB=bd['突破'];}
+    ex[m.ex]={m:m,ds:ds,cur:ds[0]?byD[ds[0]]:null,prev:ds[1]?byD[ds[1]]:null,pr:pr,prd:prd,lw:lastOf('熱身'),lk:lastOf('正式'),lb:lastB};
   });
   function month(y,mo){
     var dim=new Date(y,mo+1,0).getDate(),n=0;
@@ -1248,15 +1244,17 @@ function derive(){
   var bodyS=newestFirst(D.body);
   var raw=newestFirst(D.raw);
 
-  // 突破統計：由舊到新走一遍。這次這個動作最重的一組（正式或突破）比上次做這個動作最重的一組還重，就算突破
-  var asc=raw.slice().reverse(),lastMax={},brk={},breaks=[],bkStreak={},lastAbs=null;
+  // 突破統計：由舊到新走一遍。這次這個動作最重的一組，比「上次最重的一組」和「上次突破的重量」都重，就算突破
+  // （記錄時第 3 組會帶上次突破的重量，沒改就不算）。lastMax＝下次要超過的重量
+  var asc=raw.slice().reverse(),lastMax={},lastBk={},brk={},breaks=[],bkStreak={},lastAbs=null;
   asc.forEach(function(r){
     if(r.abs&&hasV(r.abs.r))lastAbs=r.abs;
     Object.keys(r.items||{}).forEach(function(ex){
       var cur=sessMax(r.items[ex]),prev=lastMax[ex]||0;
       if(!cur)return;
       if(prev&&cur>prev){brk[r.id+'|'+ex]=1;breaks.push({d:r.d,day:r.day,ex:ex,kg:cur,gain:cur-prev});}
-      lastMax[ex]=cur;
+      var it=r.items[ex];if(hasV(it.b)&&(!hasV(it.k)||Number(it.b)>Number(it.k)))lastBk[ex]=Number(it.b);
+      lastMax[ex]=Math.max(cur,lastBk[ex]||0);
     });
   });
   breaks.reverse();
@@ -1276,7 +1274,7 @@ function defaults(exn){
   var k=e.lk?e.lk.kg:m.k;
   // 熱身：上次熱身重量 → 菜單熱身重量（要比正式輕才算）→ 正式的一半
   var w=e.lw?e.lw.kg:(m.w&&(!k||m.w<k)?m.w:(k?r05(k*0.5):''));
-  // 突破：上次真的突破的重量（比正式重）→ 否則先帶正式重量，勾「有突破」再往上加
+  // 突破：上次真的突破的重量（比正式重）→ 沒有就先帶正式重量
   var b=(e.lb&&e.lb.kg>k)?e.lb.kg:k;
   var r=(e.lk&&e.lk.reps)||(leg?10:8);
   return {w:w===0?0:(w||''),k:k||'',b:b||'',r:r};
@@ -1382,7 +1380,7 @@ function sessionCard(){
     '<button class="go" data-resume>繼續記錄</button></div>';
 }
 function breakCard(){
-  var h='<div class="card"><h2><span>突破紀錄</span><small>比上次同動作更重就算</small></h2><div class="bk-stats">';
+  var h='<div class="card"><h2><span>突破紀錄</span><small>比上次更重就算</small></h2><div class="bk-stats">';
   D.days.forEach(function(d){h+='<div><b style="color:'+col(d)+'">'+(M.bkStreak[d]||0)+'</b><span>'+esc(d)+'連續突破</span></div>';});
   h+='</div>';
   var list=M.breaks.slice(0,5);
@@ -1454,7 +1452,7 @@ function pWeights(){
       else if(x<0)dl=' <span class="down">▼'+kg(-x)+'</span>';
     }
     h+='<div class="wc"><div class="t"><b>'+esc(m.ex)+'</b><span>'+(e.ds[0]?'上次 '+md(e.ds[0])+' · '+ago(e.ds[0]):'用菜單預設')+'</span></div><div class="ws">';
-    [['熱身',df.w,''],['⭐ 正式',df.k,' star'],['⭐ 突破',df.b,' star']].forEach(function(x){
+    [['熱身',df.w,''],['⭐ 正式',df.k,' star'],['⭐ 上次突破',e.lb?e.lb.kg:'',' star']].forEach(function(x){
       h+='<div class="w'+x[2]+'"><div class="l">'+x[0]+'</div><div class="v">'+(x[1]===''?'—':kg(x[1]))+'<small> kg</small></div></div>';
     });
     h+='</div><div class="ft"><span>每組 '+df.r+' 下'+(m.part?' · '+esc(m.part):'')+'</span><span>最強 '+(e.pr?kg(e.pr)+' kg':'—')+dl+'</span></div></div>';
@@ -1687,8 +1685,8 @@ function readBody(){
   o.empty=!o.f&&!o.st&&!o.sore&&o.sleep===''&&!o.note;
   return o;
 }
-/* 一個動作 = 四列，一列一組：熱身／正式 1／正式 2／第 3 組（正式或突破），做完按右邊的 ✓
-   資料仍存成：熱身重量 w、正式重量 k（正式 1、2 與第 3 組選正式時共用）、突破重量 b（第 3 組選突破才存）、每組次數 r */
+/* 一個動作 = 四列，一列一組：熱身／正式 1／正式 2／第 3 組（正式/突破），做完按右邊的 ✓
+   資料仍存成：熱身重量 w、正式重量 k（正式 1、2 共用）、第 3 組重量 b（預設帶上次突破的重量；和正式一樣重時不存）、每組次數 r */
 function stp(i,f,id,val,step,cls){
   return '<div class="sctl"><button data-step="'+i+','+f+',-'+step+'">−</button>'+
     '<input inputmode="decimal" id="'+id+'"'+(cls?' class="'+cls+'" data-k="'+i+'"':'')+' value="'+(val===''||val==null?'':kg(val))+'">'+
@@ -1704,15 +1702,21 @@ function exInner(i){
   h+='<div class="srow'+(s.w?' done':'')+'"><span class="sl">熱身</span>'+stp(i,'w','in'+i+'w',it.w,0.5)+ckBtn(i,'w',s.w)+'</div>';
   h+='<div class="srow'+(kd[0]?' done':'')+'"><span class="sl">正式 1</span>'+stp(i,'k','in'+i+'k',it.k,0.5,'kmir')+ckBtn(i,'k,0',kd[0])+'</div>';
   h+='<div class="srow'+(kd[1]?' done':'')+'"><span class="sl">正式 2</span>'+stp(i,'k','in'+i+'k2',it.k,0.5,'kmir')+ckBtn(i,'k,1',kd[1])+'</div>';
-  h+='<div class="srow last'+(kd[2]?' done':'')+(it.bOn?' brk':'')+'"><span class="sl"><span class="md"><button data-mode="'+i+',k" class="'+(it.bOn?'':'on')+'">正式</button><button data-mode="'+i+',b" class="'+(it.bOn?'on':'')+'">突破</button></span></span>'+
-    (it.bOn?stp(i,'b','in'+i+'b',it.b,0.5):stp(i,'k','in'+i+'k3',it.k,0.5,'kmir'))+ckBtn(i,'k,2',kd[2])+'</div>';
+  h+='<div class="srow last'+(kd[2]?' done':'')+(isUp(it)?' brk':'')+'" id="r3'+i+'"><span class="sl">正式/突破</span>'+stp(i,'b','in'+i+'b',it.b,0.5)+ckBtn(i,'k,2',kd[2])+'</div>';
   h+='<div class="sreps"><span>每組</span><div class="sctl sm"><button data-step="'+i+',r,-1">−</button><input inputmode="numeric" id="in'+i+'r" value="'+(it.r===''||it.r==null?'':it.r)+'"><button data-step="'+i+',r,1">+</button></div><span>下</span></div>';
   return h;
 }
-// 正式 1／正式 2／第 3 組（正式）是同一個重量，改一格其他跟著變
+// 第 3 組比上次重＝有突破，數字變色（修改舊紀錄時不標）
+function isUp(it){var p=M.lastMax[it.ex]||0;return !form.rec&&p>0&&hasV(it.b)&&Number(it.b)>p;}
+function markUp(i){var el=$('r3'+i),b=$('in'+i+'b');if(el&&b)el.classList.toggle('brk',isUp({ex:form.items[i].ex,b:b.value.trim()}));}
+// 沒有突破紀錄的動作，第 3 組先跟著正式重量走；自己改過第 3 組就不再跟
+function tied(k,b){return !hasV(b)||Number(b)===Number(k);}
+// 正式 1／正式 2 是同一個重量，改一格另一格跟著變
 function syncK(i,src){
   var v=src?src.value:($('in'+i+'k')||{}).value;
-  ['k','k2','k3'].forEach(function(x){var el=$('in'+i+x);if(el&&el!==src)el.value=v;});
+  ['k','k2'].forEach(function(x){var el=$('in'+i+x);if(el&&el!==src)el.value=v;});
+  if(form.items[i].tie&&$('in'+i+'b'))$('in'+i+'b').value=v;
+  markUp(i);
 }
 function updProg(){
   var el=$('fprog');if(!el||!form||form.type!=='w')return;
@@ -1729,13 +1733,15 @@ function openWorkout(day,rec){
   if(dr){
     // 接著上次的草稿：菜單有新動作就補上
     var have={};dr.items.forEach(function(it){have[it.ex]=1;});
-    list.forEach(function(m){if(!have[m.ex]){var d=defaults(m.ex);dr.items.push({ex:m.ex,on:true,w:d.w,k:d.k,b:d.b,r:d.r,bOn:false,sets:{}});}});
+    list.forEach(function(m){if(!have[m.ex]){var d=defaults(m.ex);dr.items.push({ex:m.ex,on:true,w:d.w,k:d.k,b:d.b,r:d.r,tie:tied(d.k,d.b),sets:{}});}});
+    // 舊版草稿（有正式｜突破切換的）：沒選突破的改帶上次突破的重量
+    dr.items.forEach(function(it){if(it.tie!==undefined)return;var e=M.ex[it.ex],lb=e&&e.lb?e.lb.kg:0;if(!it.bOn)it.b=lb>Number(it.k||0)?lb:it.k;it.tie=tied(it.k,it.b);delete it.bOn;});
     form={type:'w',day:day,id:null,date:dr.date||D.today,startedAt:dr.startedAt||Date.now(),items:dr.items,abs:dr.abs||absDefault()};
   }else{
     form={type:'w',day:day,id:rec?rec.id:null,date:rec?rec.d:D.today,startedAt:Date.now(),items:list.map(function(m){
       if(rec){var it=rec.items[m.ex]||{};var on=hasV(it.w)||hasV(it.k)||hasV(it.b);
-        return {ex:m.ex,on:on,w:hasV(it.w)?it.w:'',k:hasV(it.k)?it.k:'',b:hasV(it.b)?it.b:'',r:hasV(it.r)?it.r:'',bOn:bFilled(it),sets:{}};}
-      var d=defaults(m.ex);return {ex:m.ex,on:true,w:d.w,k:d.k,b:d.b,r:d.r,bOn:false,sets:{}};}),
+        return {ex:m.ex,on:on,w:hasV(it.w)?it.w:'',k:hasV(it.k)?it.k:'',b:hasV(it.b)?it.b:(hasV(it.k)?it.k:''),r:hasV(it.r)?it.r:'',tie:tied(it.k,it.b),sets:{}};}
+      var d=defaults(m.ex);return {ex:m.ex,on:true,w:d.w,k:d.k,b:d.b,r:d.r,tie:tied(d.k,d.b),sets:{}};}),
       abs:rec?(rec.abs&&hasV(rec.abs.r)?{on:true,r:rec.abs.r,s:hasV(rec.abs.s)?rec.abs.s:''}:absDefault()):absDefault()};
   }
   var h;
@@ -1759,7 +1765,7 @@ function openWorkout(day,rec){
   h+='<div class="exf abs'+(ab.on?'':' off')+'" id="exfA"><div class="t"><div><b>腹肌 · 羅馬椅抬腿</b><small>手撐著、腳抬起來的那台</small></div><button class="tg" data-abs>'+(ab.on?'有做 ✓':'今天有做')+'</button></div>'+
     [['r','每組次數','下'],['s','組數','組']].map(function(f){return '<div class="st"><span class="l">'+f[1]+'</span><div class="ctl"><button data-step="A,'+f[0]+',-1">−</button><input inputmode="numeric" id="inA'+f[0]+'" value="'+(ab[f[0]]===''?'':ab[f[0]])+'"><button data-step="A,'+f[0]+',1">+</button></div><span class="u">'+f[2]+'</span></div>';}).join('')+'</div>';
   if(!rec){
-    h+='<div class="lab">重量預設是你上次這個動作填的數字。做完一組按右邊的 ✓；第 3 組狀況好就切「突破」，突破重量才會存。</div>';
+    h+='<div class="lab">重量預設是你上次這個動作填的數字。做完一組按右邊的 ✓；第 3 組會帶上次突破的重量，照做不用改；有加重就算突破，數字會變色。</div>';
     h+='<div class="bodysec"><div class="lab" style="font-size:16px;color:var(--text);font-weight:700">練完的身體狀況<span class="opt">選填，沒填就不記</span></div>'+bodyFields(dr&&dr.body)+'</div>';
   }
   if(rec){
@@ -1821,7 +1827,7 @@ function doSave(){
     return;
   }
   if(form.type==='w'){
-    var items=[];form.items.forEach(function(it,i){if(it.on)items.push({ex:it.ex,w:readNum('in'+i+'w'),k:readNum('in'+i+'k'),b:it.bOn?readNum('in'+i+'b'):'',r:readNum('in'+i+'r')});});
+    var items=[];form.items.forEach(function(it,i){if(!it.on)return;var k=readNum('in'+i+'k'),b=readNum('in'+i+'b');items.push({ex:it.ex,w:readNum('in'+i+'w'),k:k,b:b===k?'':b,r:readNum('in'+i+'r')});});
     var abs=form.abs&&form.abs.on?{r:readNum('inAr'),s:readNum('inAs')}:null;
     if(!items.length&&!abs){toast('至少要有一個動作');return;}
     var p={day:form.day,date:date,items:items,abs:abs};
@@ -1907,15 +1913,6 @@ document.addEventListener('click',function(ev){
   if(ds.resume!==undefined){var dr=getDraft();if(dr)openWorkout(dr.day);return;}
   if(ds.flush!==undefined){flushOutbox();toast('重新上傳中…');return;}
   if(ds.skip!==undefined){var i=+ds.skip,it=form.items[i];it.on=!it.on;$('exf'+i).classList.toggle('off',!it.on);t.textContent=it.on?'今天沒做':'恢復';saveDraft();updProg();return;}
-  if(ds.mode){
-    var mp=ds.mode.split(','),bi=+mp[0],bit=form.items[bi],want=mp[1]==='b';
-    if(bit.bOn===want)return;
-    syncFormFromInputs();
-    bit.bOn=want;
-    if(want&&(!hasV(bit.b)||Number(bit.b)<=Number(bit.k||0)))bit.b=r05((Number(bit.k)||0)+2.5);
-    $('exf'+bi).innerHTML=exInner(bi);
-    saveDraft();return;
-  }
   if(ds.set){
     var sp=ds.set.split(','),si=form.items[+sp[0]],ss=si.sets||(si.sets={});
     if(sp[1]==='w')ss.w=!ss.w;else{ss.k=ss.k||[false,false,false];ss.k[+sp[2]]=!ss.k[+sp[2]];}
@@ -1929,6 +1926,7 @@ document.addEventListener('click',function(ev){
   if(ds.step){
     var p=ds.step.split(','),inp=$('in'+p[0]+p[1]),v=Number(inp.value)||0;v=Math.max(0,Math.round((v+Number(p[2]))*100)/100);inp.value=kg(v);
     if(p[1]==='k'&&p[0]!=='A')syncK(p[0]);
+    if(p[1]==='b'){form.items[+p[0]].tie=false;markUp(p[0]);}
     if(p[0]==='A'&&!form.abs.on){form.abs.on=true;$('exfA').classList.remove('off');$('exfA').querySelector('[data-abs]').textContent='有做 ✓';}
     saveDraft();return;
   }
@@ -1939,6 +1937,7 @@ document.addEventListener('click',function(ev){
 $('mask').onclick=closeSheet;
 $('sheet').addEventListener('input',function(e){
   var el=e.target;if(el&&el.classList&&el.classList.contains('kmir')){syncK(el.dataset.k,el);if(el.id!=='in'+el.dataset.k+'k')$('in'+el.dataset.k+'k').value=el.value;}
+  var m3=el&&/^in(\d+)b$/.exec(el.id||'');if(m3){form.items[+m3[1]].tie=false;markUp(m3[1]);}
   saveDraft();
 });
 window.addEventListener('pagehide',saveDraft);
