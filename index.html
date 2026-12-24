@@ -157,7 +157,7 @@ input,textarea{font:inherit;color:var(--text)}
 .wc .w .l{font-size:12px;color:var(--sub)}
 .wc .w .v{font-family:var(--serif);font-size:22px;font-weight:700;margin-top:2px}
 .wc .w .v small{font-family:var(--sans);font-size:11px;color:var(--sub);font-weight:600}
-.wc .w.star{background:var(--card2)}
+.wc .ws.w4{grid-template-columns:repeat(4,1fr);gap:6px}.wc .w4 .w{padding:9px 2px}.wc .w4 .v{font-size:18px}.wc .w4 .v small{display:block;margin-top:-2px}
 .wc .ft{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-top:11px;gap:8px;flex-wrap:wrap}
 .up{color:var(--good);font-weight:700}.down{color:var(--bad);font-weight:700}
 
@@ -365,7 +365,7 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 .sess.live{border-color:var(--accent);background:var(--sel-bg)}
 .exf.abs{border-style:dashed}
 .srow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
-.srow .sl{width:80px;flex:0 0 auto;font-size:14px;color:var(--sub);font-weight:600;transition:color .15s}
+.srow .sl{width:64px;flex:0 0 auto;font-size:14px;color:var(--sub);font-weight:600;transition:color .15s}
 .srow.done .sl{color:var(--good)}
 .sctl{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
 .sctl button{width:42px;height:42px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:20px;color:var(--text);flex:0 0 auto}
@@ -376,8 +376,11 @@ textarea{width:100%;background:var(--card);border:1px solid var(--line);border-r
 .ck.on{background:var(--good);border-color:var(--good);color:#fff}
 .sreps{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
 .sctl.sm{flex:0 0 auto}
+.sreps{flex-direction:column;align-items:stretch}.sgrp{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+.sgrp .sctl b{min-width:56px;text-align:center;font-size:17px;color:var(--text)}
 .sctl.sm button{width:36px;height:36px;font-size:18px}
 .sctl.sm input{width:50px;height:36px;font-size:16px}
+@media (max-width:350px){.srow{gap:6px}.srow .sl{width:50px;font-size:13px}.srow .sctl button{width:36px}.srow .ck{width:40px;height:40px}}
 .exf .t small{font-size:12px;color:var(--sub);font-weight:500;display:block;margin-top:2px}
 .bk-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .bk-stats div{background:var(--bg2);border-radius:14px;padding:10px 6px;text-align:center}
@@ -608,8 +611,8 @@ html:not([data-theme="dark"]) .tdots i{background:rgba(58,47,40,.16)}
 <div class="notice" id="notice"><div class="nbox"><div class="nic" id="nic"></div><b id="ntt"></b><div class="ns" id="nss"></div></div></div>
 
 <script>
-var APP_VERSION = 'v3.4.0';
-var APP_UPDATED = '2026-12-22 19:00';
+var APP_VERSION = 'v3.5.0';
+var APP_UPDATED = '2026-12-24 12:00';
 var FALLBACK_DATA = {
   now: '尚未連線（顯示預設菜單）',
   today: (function(){var d=new Date(),m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;})(),
@@ -792,7 +795,7 @@ function showLogin(){
   el.innerHTML='<div class="lgbox glass">'+
     '<img src="apple-touch-icon.png?v=3" alt="" class="lgic">'+
     '<h2>重訓紀錄</h2>'+
-    '<p>記錄每一次訓練、追蹤突破與出勤。<br>用 Google 帳號登入，換手機也找得回資料。</p>'+
+    '<p>記錄每一次訓練、追蹤最高紀錄與出勤。<br>用 Google 帳號登入，換手機也找得回資料。</p>'+
     '<button class="lgbtn" data-login'+(loginBusy?' disabled':'')+'>'+
       '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>'+
       '<span>'+(loginBusy?'登入中…':'使用 Google 帳號登入')+'</span></button>'+
@@ -1037,11 +1040,11 @@ function tourSteps(){
   var s=[
     {ic:'👋',t:'歡迎'+nm+'！',p:(g?'你現在是訪客模式，不用登入就能用。':'')+'花一分鐘，帶你看每個按鈕在哪裡、怎麼記錄。'},
     {ic:'🎯',t:'一週想練幾次？',p:'一週分推日、拉日、腿日。選好目標，首頁會幫你算這週還差幾次；之後在「其他 → 雜項」也能改。',goal:1},
-    {t:'本週進度',p:'這裡看這週練了幾次、還剩幾天、推拉腿練到哪些。往下滑還有本月出勤率、突破紀錄和訓練日記。',tab:'home',sel:'.hero-main .hero-top'},
+    {t:'本週進度',p:'這裡看這週練了幾次、還剩幾天、推拉腿練到哪些。往下滑還有本月出勤率、最高紀錄和訓練日記。',tab:'home',sel:'.hero-main .hero-top'},
     {t:'按這裡開始健身',p:'選今天練推、拉還是腿，就會開始計時並打開記錄頁。練到一半這顆會變成計時器，點了就回到記錄頁。',tab:'home',sel:'#bnav .nplus'},
-    {ic:'✅',t:'怎麼記錄',p:'每個動作四列：熱身、正式 1、正式 2、正式/突破。用 − / ＋ 調重量（一次 0.5 kg），做完按右邊 ✓。重量會自動帶上次的，沒做的動作按「今天沒做」。',demo:1},
-    {ic:'⭐',t:'突破與存檔',p:'最後一組「正式/突破」會帶你上次突破的重量。照做就不用改；加重了就算一次突破，數字會變色。練完按最下面「完成訓練，儲存」。'},
-    {t:'重量',p:'每個動作上次的熱身、正式、突破重量，還有最強紀錄。',tab:'home',sel:'#bnav [data-tab="weights"]'},
+    {ic:'✅',t:'怎麼記錄',p:'每組一格，各記各的。用 − / ＋ 調重量（一次 0.5 kg），做完按右邊 ✓，組數可以加減。重量會自動帶上次的，沒做的動作按「今天沒做」。',demo:1},
+    {ic:'⭐',t:'破紀錄與存檔',p:'不用自己標。只要有一組超過以前的最高紀錄，數字會變色，首頁也會自動記下來。練完按最下面「完成訓練，儲存」。'},
+    {t:'重量',p:'每個動作上次熱身和每一組的重量，還有最高紀錄。',tab:'home',sel:'#bnav [data-tab="weights"]'},
     {t:'日記',p:'出勤日曆、每週長條圖、近 6 個月結算，還有下次建議練什麼。',tab:'home',sel:'#bnav [data-tab="goal"]'},
     {t:'設定你的動作',p:'先幫你放了一份推／拉／腿的預設菜單。按這裡新增動作；點下面任何一個動作，可以改名稱、部位、預設重量，也能改成「只算次數」（像引體向上）。',tab:'edit',eseg:'m',sel:'[data-addex]'},
     {t:'每週目標',p:'在「其他 → 雜項」隨時改一週要練幾次。下面還可以換配色：奶茶色、深色、橘黑。',tab:'edit',eseg:'misc',sel:'.goalpick'},
@@ -1053,7 +1056,7 @@ function tourSteps(){
 }
 function safeTop(){var d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';document.body.appendChild(d);var h=d.offsetHeight;d.remove();return h;}
 function openTour(){tourI=0;tourTarget=D.target||3;renderTour();}
-var TDEMO='<div class="tdemo">'+[['熱身','20',1],['正式 1','30',1],['正式 2','30',0]].map(function(r){
+var TDEMO='<div class="tdemo">'+[['熱身','20',1],['第 1 組','30',1],['第 2 組','30',0]].map(function(r){
   return '<div class="tdr"><span>'+r[0]+'</span><i>−</i><b>'+r[1]+'</b><i>＋</i><em class="'+(r[2]?'on':'')+'">✓</em></div>';}).join('')+'</div>';
 function renderTour(){
   var st=tourSteps();if(tourI>=st.length)tourI=st.length-1;
@@ -1103,7 +1106,7 @@ var OUT=(function(){try{var o=JSON.parse(localStorage.getItem(OKEY)||'[]');retur
 var syncErr='',flushing=false;
 function saveOutbox(){try{localStorage.setItem(OKEY,JSON.stringify(OUT));}catch(e){}}
 function uid(){return (Date.now().toString(36)+Math.random().toString(36).slice(2,8)).slice(-8);}
-function itemsObj(items){var o={};(items||[]).forEach(function(it){o[it.ex]=it.u==='r'?{w:'',k:it.k,b:'',r:'',u:'r',s:it.s}:{w:it.w,k:it.k,b:it.b,r:it.r};});return o;}
+function itemsObj(items){var o={};(items||[]).forEach(function(it){if(!it.s)o[it.ex]={w:it.w,k:it.k,b:it.b,r:it.r}; /* 舊版還沒上傳的紀錄 */else if(it.u==='r')o[it.ex]={u:'r',s:it.s,k:it.k};else o[it.ex]={w:it.w,s:it.s,k:it.k,r:it.r};});return o;}
 function bodyRec(p){return {id:p.id,d:p.date,f:Number(p.f)||0,sleep:p.sleep===''||p.sleep==null?'':String(p.sleep),sore:p.sore||'',note:p.note||'',st:p.st||''};}
 // 已存在就原地換掉（保留原本的先後順序），沒有才加到最後面（＝最新）
 function upsertLocal(arr,rec){for(var i=0;i<arr.length;i++){if(arr[i].id===rec.id){arr[i]=rec;return;}}arr.push(rec);}
@@ -1184,23 +1187,32 @@ function refreshData(silent){
 /* ---------- derived ---------- */
 var M;
 function hasV(v){return v!==''&&v!=null&&!isNaN(v);}
-// 每一筆訓練展開成「每一組」：熱身 1 組、正式 3 組、突破 1 組（跟試算表「訓練紀錄」公式同一套規則，但也包含後來新增的動作）
+// 每一筆訓練的每個動作展開成：熱身一列、做組一列（kg＝最高的一組，s＝各組）
 function rawToLog(raw){
   var out=[];
   (raw||[]).forEach(function(r){
     Object.keys(r.items||{}).forEach(function(ex){
-      var it=r.items[ex],rp=hasV(it.r)?Number(it.r):0;
-      [['w','熱身'],['k','正式'],['b','突破']].forEach(function(x){if(hasV(it[x[0]]))out.push({d:r.d,day:r.day,ex:ex,set:x[1],kg:Number(it[x[0]]),reps:rp,u:uOf(it),s:it.s});});
+      var it=r.items[ex],rp=hasV(it.r)?Number(it.r):0,s=setsOf(it);
+      if(hasV(it.w))out.push({d:r.d,day:r.day,ex:ex,set:'熱身',kg:Number(it.w),reps:rp,u:uOf(it)});
+      if(s.some(hasV))out.push({d:r.d,day:r.day,ex:ex,set:'做組',kg:maxOf(s),reps:rp,u:uOf(it),s:s});
     });
   });
   return out;
 }
-// 這次這個動作最重的一組（正式或突破，不算熱身）
-function sessMax(it){var m=0;if(!it)return 0;[it.k,it.b].forEach(function(v){if(hasV(v)&&Number(v)>m)m=Number(v);});return m;}
+// 每組各存一格 s:[…]。v3.5 以前的舊紀錄是 正式 k（2 組）＋突破 b（第 3 組），讀的時候換算，不改資料庫
+function setsOf(it){
+  if(!it)return [];
+  if(it.s)return it.s;
+  var k=hasV(it.k)?Number(it.k):'',b=hasV(it.b)?Number(it.b):'';
+  return k===''?(b===''?[]:[b]):[k,k,b===''?k:b];
+}
+function maxOf(s){var v=(s||[]).filter(hasV).map(Number);return v.length?Math.max.apply(null,v):'';}
+// 這次這個動作最高的一組（不算熱身）
+function sessMax(it){return maxOf(setsOf(it))||0;}
 // 同一個動作改過記錄方式時，公斤和次數分開比
 function mxKey(ex,u){return ex+(u==='r'?'#r':'');}
-function toBeat(it){return M.lastMax[mxKey(it.ex,it.u)]||0;}
-// 有突破：這次最重的一組比「上次做同一個動作」最重的一組還重（看 M.brk）
+function toBeat(it){return M.best[mxKey(it.ex,it.u)]||0;}
+// 破紀錄：這次最高的一組，超過這個動作以前所有紀錄（看 M.brk）
 function isBreak(r,ex){return !!(M&&M.brk&&M.brk[r.id+'|'+ex]);}
 function derive(){
   var today=pd(D.today), mon=monday(today);
@@ -1230,9 +1242,7 @@ function derive(){
     var ds=Object.keys(byD).sort().reverse();
     var pr=0,prd='';rows.forEach(function(r){if(r.set!=='熱身'&&r.kg>pr){pr=r.kg;prd=r.d;}});
     var lastOf=function(set){for(var i=0;i<ds.length;i++){if(byD[ds[i]][set])return byD[ds[i]][set];}return null;};
-    // 上次真的突破的重量：比同一天的正式重才算（舊資料的突破格常常只是照抄正式重量）
-    var lastB=null;for(var bi=0;bi<ds.length&&!lastB;bi++){var bd=byD[ds[bi]];if(bd['突破']&&(!bd['正式']||bd['突破'].kg>bd['正式'].kg))lastB=bd['突破'];}
-    ex[m.ex]={m:m,ds:ds,cur:ds[0]?byD[ds[0]]:null,prev:ds[1]?byD[ds[1]]:null,pr:pr,prd:prd,lw:lastOf('熱身'),lk:lastOf('正式'),lb:lastB};
+    ex[m.ex]={m:m,ds:ds,cur:ds[0]?byD[ds[0]]:null,prev:ds[1]?byD[ds[1]]:null,pr:pr,prd:prd,lw:lastOf('熱身'),ls:lastOf('做組')};
   });
   function month(y,mo){
     var dim=new Date(y,mo+1,0).getDate(),n=0;
@@ -1250,17 +1260,15 @@ function derive(){
   var bodyS=newestFirst(D.body);
   var raw=newestFirst(D.raw);
 
-  // 突破統計：由舊到新走一遍。這次這個動作最重的一組，比「上次最重的一組」和「上次突破的重量」都重，就算突破
-  // （記錄時第 3 組會帶上次突破的重量，沒改就不算）。lastMax＝下次要超過的重量
-  var asc=raw.slice().reverse(),lastMax={},lastBk={},brk={},breaks=[],bkStreak={},lastAbs=null;
+  // 最高紀錄：由舊到新走一遍，超過以前所有紀錄就算破紀錄（第一次做不算）。best＝目前最高
+  var asc=raw.slice().reverse(),best={},brk={},breaks=[],bkStreak={},lastAbs=null;
   asc.forEach(function(r){
     if(r.abs&&hasV(r.abs.r))lastAbs=r.abs;
     Object.keys(r.items||{}).forEach(function(ex){
-      var it=r.items[ex],key=mxKey(ex,it.u),cur=sessMax(it),prev=lastMax[key]||0;
+      var it=r.items[ex],key=mxKey(ex,it.u),cur=sessMax(it),prev=best[key]||0;
       if(!cur)return;
       if(prev&&cur>prev){brk[r.id+'|'+ex]=1;breaks.push({d:r.d,day:r.day,ex:ex,u:uOf(it),kg:cur,gain:cur-prev});}
-      if(hasV(it.b)&&(!hasV(it.k)||Number(it.b)>Number(it.k)))lastBk[key]=Number(it.b);
-      lastMax[key]=Math.max(cur,lastBk[key]||0);
+      best[key]=Math.max(cur,prev);
     });
   });
   breaks.reverse();
@@ -1272,23 +1280,17 @@ function derive(){
   var bkMonth=0,ms=fd(new Date(today.getFullYear(),today.getMonth(),1));
   var bkDays={};breaks.forEach(function(b){if(b.d>=ms)bkDays[b.d+'|'+b.day]=1;});bkMonth=Object.keys(bkDays).length;
 
-  M={today:today,mon:mon,sessions:sessions,dates:dates,weeks:weeks,thisN:thisN,streak:streak,bestStreak:bestStreak,done:done,lastByDay:lastByDay,ex:ex,months:months,cm:months[5],body:bodyS,raw:raw,breaks:breaks,brk:brk,lastMax:lastMax,bkStreak:bkStreak,bkMonth:bkMonth,lastAbs:lastAbs};
+  M={today:today,mon:mon,sessions:sessions,dates:dates,weeks:weeks,thisN:thisN,streak:streak,bestStreak:bestStreak,done:done,lastByDay:lastByDay,ex:ex,months:months,cm:months[5],body:bodyS,raw:raw,breaks:breaks,brk:brk,best:best,bkStreak:bkStreak,bkMonth:bkMonth,lastAbs:lastAbs};
 }
 function r05(v){return Math.round(v*2)/2;}
 function defaults(exn){
-  var e=M.ex[exn],m=e.m,leg=m.day==='腿日';
-  if(uOf(m)==='r'){
-    // 只算次數：三組各帶上次那一組的次數
-    var ls=e.lk&&e.lk.s,dk=m.k||8;
-    return {u:'r',s:[0,1,2].map(function(n){return ls?(hasV(ls[n])?ls[n]:''):dk;})};
-  }
-  var k=e.lk?e.lk.kg:m.k;
-  // 熱身：上次熱身重量 → 菜單熱身重量（要比正式輕才算）→ 正式的一半
-  var w=e.lw?e.lw.kg:(m.w&&(!k||m.w<k)?m.w:(k?r05(k*0.5):''));
-  // 突破：上次真的突破的重量（比正式重）→ 沒有就先帶正式重量
-  var b=(e.lb&&e.lb.kg>k)?e.lb.kg:k;
-  var r=(e.lk&&e.lk.reps)||(leg?10:8);
-  return {w:w===0?0:(w||''),k:k||'',b:b||'',r:r};
+  var e=M.ex[exn],m=e.m,u=uOf(m),dk=m.k||(u?8:'');
+  // 每組各帶上次那一組的數字；沒做過就用菜單預設 × 3 組
+  var ls=e.ls?setsOf(e.ls):[],s=ls.length?ls.slice():[dk,dk,dk];
+  if(u)return {u:'r',s:s};
+  // 熱身：上次熱身重量 → 菜單熱身重量（要比第 1 組輕才算）→ 第 1 組的一半
+  var k=Number(s[0])||0,w=e.lw?e.lw.kg:(m.w&&(!k||m.w<k)?m.w:(k?r05(k*0.5):''));
+  return {w:w===0?0:(w||''),s:s,r:(e.ls&&e.ls.reps)||(m.day==='腿日'?10:8)};
 }
 function nextDay(){
   var miss=D.days.filter(function(d){return !M.done[d];});
@@ -1366,7 +1368,7 @@ function getDraft(){try{var d=JSON.parse(localStorage.getItem(DKEY)||'null');ret
 function clearDraft(){try{localStorage.removeItem(DKEY);}catch(e){}}
 function syncFormFromInputs(){
   if(!form||form.type!=='w')return;
-  form.items.forEach(function(it,i){if(it.u==='r'){it.s=readSets(i);return;}['w','k','b','r'].forEach(function(f){var el=$('in'+i+f);if(el)it[f]=el.value.trim()===''?'':Number(el.value);});});
+  form.items.forEach(function(it,i){it.s=readSets(i);['w','r'].forEach(function(f){var el=$('in'+i+f);if(el)it[f]=el.value.trim()===''?'':Number(el.value);});});
   if(form.abs){var ar=$('inAr'),as=$('inAs');if(ar)form.abs.r=ar.value.trim()===''?'':Number(ar.value);if(as)form.abs.s=as.value.trim()===''?'':Number(as.value);}
   if($('fdate'))form.date=$('fdate').value||D.today;
 }
@@ -1377,7 +1379,7 @@ function saveDraft(){
   if($('bnote'))d.body=readBody();
   try{localStorage.setItem(DKEY,JSON.stringify(d));}catch(e){}
 }
-function setsDone(d){var n=0,t=0;d.items.forEach(function(it){if(!it.on)return;var s=it.sets||{};t+=it.u==='r'?3:4;n+=(s.w?1:0)+(s.k||[]).filter(Boolean).length;});return {n:n,t:t};}
+function setsDone(d){var n=0,t=0;d.items.forEach(function(it){if(!it.on)return;var s=it.sets||{};t+=(it.s?it.s.length:3)+(it.u==='r'?0:1);n+=(s.w?1:0)+(s.k||[]).filter(Boolean).length;});return {n:n,t:t};}
 function elapsed(ts){var m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分';}
 // 計時器文字：12:05 或 1:02:05
 function clock(ts){var s=Math.max(0,Math.floor((Date.now()-ts)/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(ss<10?'0':'')+ss;}
@@ -1391,12 +1393,12 @@ function sessionCard(){
     '<button class="go" data-resume>繼續記錄</button></div>';
 }
 function breakCard(){
-  var h='<div class="card"><h2><span>突破紀錄</span><small>比上次更重、或更多下就算</small></h2><div class="bk-stats">';
-  D.days.forEach(function(d){h+='<div><b style="color:'+col(d)+'">'+(M.bkStreak[d]||0)+'</b><span>'+esc(d)+'連續突破</span></div>';});
+  var h='<div class="card"><h2><span>最高紀錄</span><small>自動算，超過以前最高就是破紀錄</small></h2><div class="bk-stats">';
+  D.days.forEach(function(d){h+='<div><b style="color:'+col(d)+'">'+(M.bkStreak[d]||0)+'</b><span>'+esc(d)+'連續破紀錄</span></div>';});
   h+='</div>';
   var list=M.breaks.slice(0,5);
-  if(!list.length)return h+'<div class="empty" style="padding:6px 0">還沒有突破紀錄。只要這次正式或突破比上次同動作更重，就會出現在這裡</div></div>';
-  h+='<div class="lab" style="margin:0 2px 2px">最近突破 · 本月 '+M.bkMonth+' 次訓練有突破</div>';
+  if(!list.length)return h+'<div class="empty" style="padding:6px 0">還沒有破紀錄。只要有一組超過這個動作以前的最高紀錄，就會出現在這裡</div></div>';
+  h+='<div class="lab" style="margin:0 2px 2px">最近破紀錄 · 本月 '+M.bkMonth+' 次訓練有破紀錄</div>';
   list.forEach(function(b){
     h+='<div class="bkrow"><span class="dt">'+md(b.d)+' '+(SHORT[b.day]||'')+'</span><span class="nm">'+esc(b.ex)+'</span><span class="kgv">'+kg(b.kg)+' '+unit(b.u)+'</span>'+(b.gain>0?'<span class="up">▲'+kg(b.gain)+'</span>':'')+'</div>';
   });
@@ -1430,7 +1432,7 @@ function pHome(){
     '<div class="att-bar-row"><div class="att-track"><div class="att-fill" style="width:'+barW+'%;background:'+lv.color+'"></div></div><span class="att-emoji" aria-hidden="true">'+lv.emoji+'</span></div>'+
     '<div class="att-foot">已練 <b>'+cm.n+'</b> 次 ／ 應練 <b>'+exp+'</b> 次</div></div>';
 
-  // 緊接在主卡下面：突破紀錄（第二重要）
+  // 緊接在主卡下面：最高紀錄（第二重要）
   h+=breakCard();
 
   // 上次訓練 + 連續達標
@@ -1456,17 +1458,17 @@ function pWeights(){
   var h='<div class="seg">'+D.days.map(function(d){var on=d===state.wday;return '<button data-wday="'+esc(d)+'" class="'+(on?'on':'')+'" style="'+(on?'background:'+col(d):'')+'">'+esc(d)+'</button>';}).join('')+'</div>';
   D.menu.filter(function(m){return m.day===state.wday;}).forEach(function(m){
     var e=M.ex[m.ex],df=defaults(m.ex);
-    var pk=e.prev&&e.prev['正式']?e.prev['正式'].kg:null,dl='';
-    if(e.cur&&e.cur['正式']&&pk!==null){
-      var x=e.cur['正式'].kg-pk;
+    var pk=e.prev&&e.prev['做組']?e.prev['做組'].kg:null,dl='';
+    if(e.cur&&e.cur['做組']&&pk!==null){
+      var x=e.cur['做組'].kg-pk;
       if(x>0)dl=' <span class="up">▲'+kg(x)+'</span>';
       else if(x<0)dl=' <span class="down">▼'+kg(-x)+'</span>';
     }
-    h+='<div class="wc"><div class="t"><b>'+esc(m.ex)+'</b><span>'+(e.ds[0]?'上次 '+md(e.ds[0])+' · '+ago(e.ds[0]):'用菜單預設')+'</span></div><div class="ws">';
-    (df.u?[0,1,2].map(function(n){return ['第 '+(n+1)+' 組',df.s[n],''];}):[['熱身',df.w,''],['⭐ 正式',df.k,' star'],['⭐ 上次突破',e.lb?e.lb.kg:'',' star']]).forEach(function(x){
+    h+='<div class="wc"><div class="t"><b>'+esc(m.ex)+'</b><span>'+(e.ds[0]?'上次 '+md(e.ds[0])+' · '+ago(e.ds[0]):'用菜單預設')+'</span></div><div class="ws'+(df.s.length+(df.u?0:1)===3?'':' w4')+'">';
+    (df.u?[]:[['熱身',df.w,'']]).concat(df.s.map(function(v,n){return ['第 '+(n+1)+' 組',v,''];})).forEach(function(x){
       h+='<div class="w'+x[2]+'"><div class="l">'+x[0]+'</div><div class="v">'+(x[1]===''?'—':kg(x[1]))+'<small> '+unit(df.u)+'</small></div></div>';
     });
-    h+='</div><div class="ft"><span>'+(df.u?'只算次數':'每組 '+df.r+' 下')+(m.part?' · '+esc(m.part):'')+'</span><span>最強 '+(e.pr?kg(e.pr)+' '+unit(df.u):'—')+dl+'</span></div></div>';
+    h+='</div><div class="ft"><span>'+(df.u?'只算次數':'每組 '+df.r+' 下')+(m.part?' · '+esc(m.part):'')+'</span><span>最高 '+(e.pr?kg(e.pr)+' '+unit(df.u):'—')+dl+'</span></div></div>';
   });
   return h;
 }
@@ -1564,7 +1566,7 @@ function pBodySection(){
 }
 function wSummary(r){
   var parts=[],n=0;
-  Object.keys(r.items).forEach(function(ex){var it=r.items[ex];if(hasV(it.w)||hasV(it.k)||hasV(it.b)){n++;if(hasV(it.k))parts.push(ex+' '+(it.u==='r'&&it.s?it.s.filter(hasV).join('/')+' 下':kg(it.k))+(isBreak(r,ex)?'⭐':''));}});
+  Object.keys(r.items).forEach(function(ex){var it=r.items[ex];var s=setsOf(it).filter(hasV);if(hasV(it.w)||s.length){n++;if(s.length)parts.push(ex+' '+(it.u==='r'?s.join('/')+' 下':kg(maxOf(s)))+(isBreak(r,ex)?'⭐':''));}});
   if(r.abs&&hasV(r.abs.r))parts.push('抬腿 '+r.abs.r+'下'+(hasV(r.abs.s)?'×'+r.abs.s:''));
   return {n:n,txt:parts.join('・')||'—'};
 }
@@ -1585,7 +1587,7 @@ function pEdit(){
       if(!list.length){h+='<div class="muted" style="font-size:13px;padding:6px 4px">還沒有動作</div>';return;}
       list.forEach(function(m){
         h+='<button class="er" data-editex="'+esc(day+'|'+m.ex)+'"><div class="ic" style="background:'+col(day)+'">'+(SHORT[day]||day)+'</div>'+
-          '<div class="tx"><b>'+esc(m.ex)+'</b><div>'+(m.part?esc(m.part)+' · ':'')+(uOf(m)?'只算次數 · 預設 '+kg(m.k||8)+' 下':'熱身 '+kg(m.w)+' kg / 正式 '+kg(m.k)+' kg')+'</div></div><span class="go">›</span></button>';
+          '<div class="tx"><b>'+esc(m.ex)+'</b><div>'+(m.part?esc(m.part)+' · ':'')+(uOf(m)?'只算次數 · 預設 '+kg(m.k||8)+' 下':'熱身 '+kg(m.w)+' kg / 做組 '+kg(m.k)+' kg')+'</div></div><span class="go">›</span></button>';
       });
     });
     return h;
@@ -1696,56 +1698,41 @@ function readBody(){
   o.empty=!o.f&&!o.st&&!o.sore&&o.sleep===''&&!o.note;
   return o;
 }
-/* 一個動作 = 四列，一列一組：熱身／正式 1／正式 2／第 3 組（正式/突破），做完按右邊的 ✓
-   資料仍存成：熱身重量 w、正式重量 k（正式 1、2 共用）、第 3 組重量 b（預設帶上次突破的重量；和正式一樣重時不存）、每組次數 r */
-function stp(i,f,id,val,step,cls){
+/* 一個動作：熱身一列＋每組一列（預設 3 組，可加減），每組各記各的，做完按右邊的 ✓
+   存成 熱身 w、各組 s:[…]、最高的一組 k、每組次數 r；只算次數的動作（u:'r'）沒有熱身和 r，s 是次數 */
+function stp(i,f,id,val,step){
   return '<div class="sctl"><button data-step="'+i+','+f+',-'+step+'">−</button>'+
-    '<input inputmode="decimal" id="'+id+'"'+(cls?' class="'+cls+'" data-k="'+i+'"':'')+' value="'+(val===''||val==null?'':kg(val))+'">'+
+    '<input inputmode="decimal" id="'+id+'" value="'+(val===''||val==null?'':kg(val))+'">'+
     '<button data-step="'+i+','+f+','+step+'">+</button></div>';
 }
-function readSets(i){return [0,1,2].map(function(n){return readNum('in'+i+'s'+n);});}
+function readSets(i){return form.items[i].s.map(function(_,n){return readNum('in'+i+'s'+n);});}
 function ckBtn(i,key,on){
   if(form.rec)return '';
   return '<button class="ck'+(on?' on':'')+'" data-set="'+i+','+key+'" aria-label="這組做完">'+ICO.check+'</button>';
 }
 function exInner(i){
-  var it=form.items[i],s=it.sets||(it.sets={}),kd=s.k||[];
-  var h='<div class="t"><b>'+esc(it.ex)+'</b><button class="tg" data-skip="'+i+'">'+(it.on?'今天沒做':'恢復')+'</button></div>';
-  if(it.u==='r'){
-    h=h.replace('<b>'+esc(it.ex)+'</b>','<div><b>'+esc(it.ex)+'</b><small>只算次數（下）</small></div>');
-    [0,1,2].forEach(function(n){
-      h+='<div class="srow'+(kd[n]?' done':'')+(isUp({ex:it.ex,u:'r',b:it.s[n]})?' brk':'')+'"><span class="sl">第 '+(n+1)+' 組</span>'+stp(i,'s'+n,'in'+i+'s'+n,it.s[n],1)+ckBtn(i,'k,'+n,kd[n])+'</div>';
-    });
-    return h;
-  }
-  h+='<div class="srow'+(s.w?' done':'')+'"><span class="sl">熱身</span>'+stp(i,'w','in'+i+'w',it.w,0.5)+ckBtn(i,'w',s.w)+'</div>';
-  h+='<div class="srow'+(kd[0]?' done':'')+'"><span class="sl">正式 1</span>'+stp(i,'k','in'+i+'k',it.k,0.5,'kmir')+ckBtn(i,'k,0',kd[0])+'</div>';
-  h+='<div class="srow'+(kd[1]?' done':'')+'"><span class="sl">正式 2</span>'+stp(i,'k','in'+i+'k2',it.k,0.5,'kmir')+ckBtn(i,'k,1',kd[1])+'</div>';
-  h+='<div class="srow last'+(kd[2]?' done':'')+(isUp(it)?' brk':'')+'" id="r3'+i+'"><span class="sl">正式/突破</span>'+stp(i,'b','in'+i+'b',it.b,0.5)+ckBtn(i,'k,2',kd[2])+'</div>';
-  h+='<div class="sreps"><span>每組</span><div class="sctl sm"><button data-step="'+i+',r,-1">−</button><input inputmode="numeric" id="in'+i+'r" value="'+(it.r===''||it.r==null?'':it.r)+'"><button data-step="'+i+',r,1">+</button></div><span>下</span></div>';
-  return h;
+  var it=form.items[i],s=it.sets||(it.sets={}),kd=s.k||[],u=uOf(it);
+  var h='<div class="t"><div><b>'+esc(it.ex)+'</b>'+(u?'<small>只算次數（下）</small>':'')+'</div><button class="tg" data-skip="'+i+'">'+(it.on?'今天沒做':'恢復')+'</button></div>';
+  if(!u)h+='<div class="srow'+(s.w?' done':'')+'"><span class="sl">熱身</span>'+stp(i,'w','in'+i+'w',it.w,0.5)+ckBtn(i,'w',s.w)+'</div>';
+  it.s.forEach(function(v,n){
+    h+='<div class="srow'+(kd[n]?' done':'')+(isUp(it,v)?' brk':'')+'"><span class="sl">第 '+(n+1)+' 組</span>'+stp(i,'s'+n,'in'+i+'s'+n,v,u?1:0.5)+ckBtn(i,'k,'+n,kd[n])+'</div>';
+  });
+  h+='<div class="sreps"><div class="sgrp"><span>組數</span><div class="sctl sm"><button data-sn="'+i+',-1" aria-label="少一組">−</button><b>'+it.s.length+'</b><button data-sn="'+i+',1" aria-label="加一組">+</button></div><span>組</span></div>';
+  if(!u)h+='<div class="sgrp"><span>每組</span><div class="sctl sm"><button data-step="'+i+',r,-1">−</button><input inputmode="numeric" id="in'+i+'r" value="'+(it.r===''||it.r==null?'':it.r)+'"><button data-step="'+i+',r,1">+</button></div><span>下</span></div>';
+  return h+'</div>';
 }
-// 第 3 組比上次重＝有突破，數字變色（修改舊紀錄時不標）
-function isUp(it){var p=toBeat(it);return !form.rec&&p>0&&hasV(it.b)&&Number(it.b)>p;}
-function markSet(inp,i){inp.closest('.srow').classList.toggle('brk',isUp({ex:form.items[i].ex,u:'r',b:inp.value.trim()}));}
-function markUp(i){var el=$('r3'+i),b=$('in'+i+'b');if(el&&b)el.classList.toggle('brk',isUp({ex:form.items[i].ex,b:b.value.trim()}));}
-// 沒有突破紀錄的動作，第 3 組先跟著正式重量走；自己改過第 3 組就不再跟
-function tied(k,b){return !hasV(b)||Number(b)===Number(k);}
-// 正式 1／正式 2 是同一個重量，改一格另一格跟著變
-function syncK(i,src){
-  var v=src?src.value:($('in'+i+'k')||{}).value;
-  ['k','k2'].forEach(function(x){var el=$('in'+i+x);if(el&&el!==src)el.value=v;});
-  if(form.items[i].tie&&$('in'+i+'b'))$('in'+i+'b').value=v;
-  markUp(i);
-}
+// 比以前的最高紀錄還高，數字變色（修改舊紀錄時不標）
+function isUp(it,v){var p=toBeat(it);return !form.rec&&p>0&&hasV(v)&&Number(v)>p;}
+function markSet(inp,i){inp.closest('.srow').classList.toggle('brk',isUp(form.items[i],inp.value.trim()));}
 function updProg(){
   var el=$('fprog');if(!el||!form||form.type!=='w')return;
   var sd=setsDone({items:form.items});el.textContent=sd.n+' / '+sd.t+' 組';
 }
 function absDefault(){var a=M.lastAbs;return {on:false,r:a&&hasV(a.r)?a.r:12,s:a&&hasV(a.s)?a.s:3};}
 function newItem(exn){
-  var d=defaults(exn);
-  return d.u==='r'?{ex:exn,on:true,u:'r',s:d.s,sets:{}}:{ex:exn,on:true,w:d.w,k:d.k,b:d.b,r:d.r,tie:tied(d.k,d.b),sets:{}};
+  var d=defaults(exn),o={ex:exn,on:true,s:d.s,sets:{}};
+  if(d.u)o.u='r';else{o.w=d.w;o.r=d.r;}
+  return o;
 }
 function openWorkout(day,rec){
   var list=D.menu.filter(function(m){return m.day===day;});
@@ -1760,14 +1747,16 @@ function openWorkout(day,rec){
     dr.items=dr.items.map(function(it){return mu[it.ex]===undefined||mu[it.ex]===uOf(it)?it:newItem(it.ex);});
     dr.items.forEach(function(it){have[it.ex]=1;});
     list.forEach(function(m){if(!have[m.ex])dr.items.push(newItem(m.ex));});
-    // 舊版草稿（有正式｜突破切換的）：沒選突破的改帶上次突破的重量
-    dr.items.forEach(function(it){if(it.tie!==undefined||it.u==='r')return;var e=M.ex[it.ex],lb=e&&e.lb?e.lb.kg:0;if(!it.bOn)it.b=lb>Number(it.k||0)?lb:it.k;it.tie=tied(it.k,it.b);delete it.bOn;});
+    // 舊版草稿（正式 k、第 3 組 b）換成每組各一格
+    dr.items.forEach(function(it){if(!it.s)it.s=setsOf({k:it.k,b:it.bOn===false?'':it.b});if(!it.s.length)it.s=['','',''];});
     form={type:'w',day:day,id:null,date:dr.date||D.today,startedAt:dr.startedAt||Date.now(),items:dr.items,abs:dr.abs||absDefault()};
   }else{
     form={type:'w',day:day,id:rec?rec.id:null,date:rec?rec.d:D.today,startedAt:Date.now(),items:list.map(function(m){
-      if(rec){var it=rec.items[m.ex]||{};var on=hasV(it.w)||hasV(it.k)||hasV(it.b);
-        if(on?it.u==='r':uOf(m)==='r')return {ex:m.ex,on:on,u:'r',s:it.s||['','',''],sets:{}};
-        return {ex:m.ex,on:on,w:hasV(it.w)?it.w:'',k:hasV(it.k)?it.k:'',b:hasV(it.b)?it.b:(hasV(it.k)?it.k:''),r:hasV(it.r)?it.r:'',tie:tied(it.k,it.b),sets:{}};}
+      if(rec){
+        var it=rec.items[m.ex]||{},s=setsOf(it),on=hasV(it.w)||s.some(hasV),o={ex:m.ex,on:on,s:s.length?s.slice():['','',''],sets:{}};
+        if(on?it.u==='r':uOf(m)==='r')o.u='r';else{o.w=hasV(it.w)?it.w:'';o.r=hasV(it.r)?it.r:'';}
+        return o;
+      }
       return newItem(m.ex);}),
       abs:rec?(rec.abs&&hasV(rec.abs.r)?{on:true,r:rec.abs.r,s:hasV(rec.abs.s)?rec.abs.s:''}:absDefault()):absDefault()};
   }
@@ -1792,7 +1781,7 @@ function openWorkout(day,rec){
   h+='<div class="exf abs'+(ab.on?'':' off')+'" id="exfA"><div class="t"><div><b>腹肌 · 羅馬椅抬腿</b><small>手撐著、腳抬起來的那台</small></div><button class="tg" data-abs>'+(ab.on?'有做 ✓':'今天有做')+'</button></div>'+
     [['r','每組次數','下'],['s','組數','組']].map(function(f){return '<div class="st"><span class="l">'+f[1]+'</span><div class="ctl"><button data-step="A,'+f[0]+',-1">−</button><input inputmode="numeric" id="inA'+f[0]+'" value="'+(ab[f[0]]===''?'':ab[f[0]])+'"><button data-step="A,'+f[0]+',1">+</button></div><span class="u">'+f[2]+'</span></div>';}).join('')+'</div>';
   if(!rec){
-    h+='<div class="lab">重量預設是你上次這個動作填的數字。做完一組按右邊的 ✓；第 3 組會帶上次突破的重量，照做不用改；有加重就算突破，數字會變色。</div>';
+    h+='<div class="lab">重量預設是你上次這個動作填的數字。做完一組按右邊的 ✓；每組各記各的，超過以前最高紀錄數字會變色。</div>';
     h+='<div class="bodysec"><div class="lab" style="font-size:16px;color:var(--text);font-weight:700">練完的身體狀況<span class="opt">選填，沒填就不記</span></div>'+bodyFields(dr&&dr.body)+'</div>';
   }
   if(rec){
@@ -1831,7 +1820,7 @@ function openExercise(exObj){
   h+='<div class="fld"><label>部位（選填）</label><input id="exPart" value="'+esc(isNew?'':exObj.part)+'" placeholder="例如：胸、背、肩"></div>';
   h+='<div class="lab">怎麼記錄</div><div class="sore"><button data-exu="w" class="'+(u?'':'on')+'">重量（kg）</button><button data-exu="r" class="'+(u?'on':'')+'">只算次數</button></div><div class="lab" id="exHint"></div>';
   h+='<div class="fld" id="exWrow"><label>預設熱身 (kg)</label><input inputmode="decimal" id="exW" value="'+esc(isNew?'':exObj.w)+'" placeholder="0"></div>';
-  h+='<div class="fld"><label id="exKlab">預設正式 (kg)</label><input inputmode="decimal" id="exK" value="'+esc(isNew?'':exObj.k)+'" placeholder="0"></div>';
+  h+='<div class="fld"><label id="exKlab">預設重量 (kg)</label><input inputmode="decimal" id="exK" value="'+esc(isNew?'':exObj.k)+'" placeholder="0"></div>';
   h+='<div class="lab">'+(isNew?'新增後會出現在「<span id="exDayN">'+esc(form.day)+'</span>」的記錄表單裡。':'修改名稱會一起更新舊紀錄裡的動作名稱。')+'</div>';
   h+='<button class="save" id="saveBtn" data-save>'+(isNew?'新增動作':'儲存修改')+'</button>';
   openSheet(h);exUi();
@@ -1840,8 +1829,8 @@ function openExercise(exObj){
 function exUi(){
   var r=form.u==='r';
   $('exWrow').style.display=r?'none':'';
-  $('exKlab').textContent=r?'預設每組幾下':'預設正式 (kg)';$('exK').placeholder=r?'8':'0';
-  $('exHint').textContent=r?'適合引體向上、伏地挺身這種不加重量的動作，三組各記做了幾下。':'記熱身、正式、突破的公斤數。';
+  $('exKlab').textContent=r?'預設每組幾下':'預設重量 (kg)';$('exK').placeholder=r?'8':'0';
+  $('exHint').textContent=r?'適合引體向上、伏地挺身這種不加重量的動作，每組各記做了幾下。':'記熱身和每一組的公斤數。';
 }
 function readNum(id){var el=$(id);if(!el)return '';var v=el.value.trim();if(v==='')return '';var n=Number(v);return isNaN(n)?'':n;}
 function call(fn,payload,btn,label,after){
@@ -1864,7 +1853,13 @@ function doSave(){
     return;
   }
   if(form.type==='w'){
-    var items=[];form.items.forEach(function(it,i){if(!it.on)return;if(it.u==='r'){var s=readSets(i),sv=s.filter(hasV);items.push({ex:it.ex,u:'r',s:s,k:sv.length?Math.max.apply(null,sv):''});return;}var k=readNum('in'+i+'k'),b=readNum('in'+i+'b');items.push({ex:it.ex,w:readNum('in'+i+'w'),k:k,b:b===k?'':b,r:readNum('in'+i+'r')});});
+    var items=[];form.items.forEach(function(it,i){
+      if(!it.on)return;
+      // 空白的組不存
+      var s=readSets(i).filter(hasV),o={ex:it.ex,s:s,k:maxOf(s)};
+      if(it.u==='r')o.u='r';else{o.w=readNum('in'+i+'w');o.r=readNum('in'+i+'r');}
+      items.push(o);
+    });
     var abs=form.abs&&form.abs.on?{r:readNum('inAr'),s:readNum('inAs')}:null;
     if(!items.length&&!abs){toast('至少要有一個動作');return;}
     var p={day:form.day,date:date,items:items,abs:abs};
@@ -1873,7 +1868,7 @@ function doSave(){
     var b=readBody();if(!b.empty){delete b.empty;b.id=uid();p.body=b;}
     var nb=items.filter(function(x){var c=sessMax(x),pv=toBeat(x);return pv&&c>pv;}).length;
     form.saved=true;clearDraft();
-    enqueue('saveWorkout',p,form.day+'記好了'+(nb?' · 突破 '+nb+' 項 ⭐':''));
+    enqueue('saveWorkout',p,form.day+'記好了'+(nb?' · 破紀錄 '+nb+' 項 ⭐':''));
   } else {
     var bb=readBody();if(bb.empty){toast('至少填一項');return;}
     delete bb.empty;bb.date=date;
@@ -1958,7 +1953,7 @@ document.addEventListener('click',function(ev){
   if(ds.skip!==undefined){var i=+ds.skip,it=form.items[i];it.on=!it.on;$('exf'+i).classList.toggle('off',!it.on);t.textContent=it.on?'今天沒做':'恢復';saveDraft();updProg();return;}
   if(ds.set){
     var sp=ds.set.split(','),si=form.items[+sp[0]],ss=si.sets||(si.sets={});
-    if(sp[1]==='w')ss.w=!ss.w;else{ss.k=ss.k||[false,false,false];ss.k[+sp[2]]=!ss.k[+sp[2]];}
+    if(sp[1]==='w')ss.w=!ss.w;else{ss.k=ss.k||[];ss.k[+sp[2]]=!ss.k[+sp[2]];}
     t.classList.toggle('on');var row=t.closest('.srow');if(row)row.classList.toggle('done',t.classList.contains('on'));
     if(navigator.vibrate&&t.classList.contains('on'))try{navigator.vibrate(15);}catch(e){}
     updProg();
@@ -1966,11 +1961,16 @@ document.addEventListener('click',function(ev){
     saveDraft();return;
   }
   if(ds.abs!==undefined){form.abs.on=!form.abs.on;$('exfA').classList.toggle('off',!form.abs.on);t.textContent=form.abs.on?'有做 ✓':'今天有做';saveDraft();return;}
+  if(ds.sn){
+    // 加減組數：加的那組先照抄最後一組
+    var np=ds.sn.split(','),ni=form.items[+np[0]];syncFormFromInputs();
+    if(np[1]==='1'){if(ni.s.length>=10)return;ni.s.push(ni.s[ni.s.length-1]);}
+    else{if(ni.s.length<=1)return;ni.s.pop();if(ni.sets&&ni.sets.k)ni.sets.k=ni.sets.k.slice(0,ni.s.length);}
+    $('exf'+np[0]).innerHTML=exInner(+np[0]);updProg();saveDraft();return;
+  }
   if(ds.step){
     var p=ds.step.split(','),inp=$('in'+p[0]+p[1]),v=Number(inp.value)||0;v=Math.max(0,Math.round((v+Number(p[2]))*100)/100);inp.value=kg(v);
-    if(p[1]==='k'&&p[0]!=='A')syncK(p[0]);
-    if(p[1].charAt(0)==='s'&&p[0]!=='A')markSet(inp,p[0]);
-    if(p[1]==='b'){form.items[+p[0]].tie=false;markUp(p[0]);}
+    if(/^s\d/.test(p[1])&&p[0]!=='A')markSet(inp,p[0]);
     if(p[0]==='A'&&!form.abs.on){form.abs.on=true;$('exfA').classList.remove('off');$('exfA').querySelector('[data-abs]').textContent='有做 ✓';}
     saveDraft();return;
   }
@@ -1980,9 +1980,7 @@ document.addEventListener('click',function(ev){
 });
 $('mask').onclick=closeSheet;
 $('sheet').addEventListener('input',function(e){
-  var el=e.target;if(el&&el.classList&&el.classList.contains('kmir')){syncK(el.dataset.k,el);if(el.id!=='in'+el.dataset.k+'k')$('in'+el.dataset.k+'k').value=el.value;}
-  var ms=el&&/^in(\d+)s\d$/.exec(el.id||'');if(ms)markSet(el,ms[1]);
-  var m3=el&&/^in(\d+)b$/.exec(el.id||'');if(m3){form.items[+m3[1]].tie=false;markUp(m3[1]);}
+  var el=e.target,ms=el&&/^in(\d+)s\d+$/.exec(el.id||'');if(ms)markSet(el,ms[1]);
   saveDraft();
 });
 window.addEventListener('pagehide',saveDraft);
